@@ -543,6 +543,15 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
     if (mode === 'routine' || mode === 'none') openGuidedWorkout();
   };
 
+  const openAiTemplate = () => {
+    try {
+      sessionStorage.setItem('lianji.open-advisor', '1');
+    } catch {
+      // sessionStorage 不可用时，进入编辑页后仍可手动点「AI 推荐」。
+    }
+    navigate('/settings/routines/new');
+  };
+
   const restRemaining = restTimer ? Math.max(0, restTimer.deadline - restTick) : 0;
   const restProgress = restTimer ? Math.max(0, Math.min(1, restRemaining / (restTimer.duration * 1000))) : 0;
 
@@ -703,6 +712,17 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
           )}
         </div>
       </div>
+
+      {isToday && (
+        <button type="button" className="today-ai-banner" onClick={openAiTemplate}>
+          <span className="today-ai-icon"><Sparkles size={20} /></span>
+          <span className="today-ai-copy">
+            <strong>让 AI 帮我排个模板</strong>
+            <small>说说器械、目标和时间，推荐动作后一键加入模板</small>
+          </span>
+          <ArrowRight size={18} className="today-ai-arrow" />
+        </button>
+      )}
 
       <div className="week-card">
         {Array.from({ length: 7 }, (_, offset) => {

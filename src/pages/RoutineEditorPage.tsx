@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ChevronDown,
@@ -59,6 +59,17 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
   const [discardOpen, setDiscardOpen] = useState(false);
   const initialJson = useRef<string | null>(null);
   if (initialJson.current === null) initialJson.current = JSON.stringify(draft);
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('lianji.open-advisor') === '1') {
+        sessionStorage.removeItem('lianji.open-advisor');
+        setAdvisorOpen(true);
+      }
+    } catch {
+      // 没有 sessionStorage 时从编辑页里的「AI 推荐」按钮进入即可。
+    }
+  }, []);
 
   const editingExercise = draft.exercises.find((exercise) => exercise.id === editingExerciseId) ?? null;
   const dirty = JSON.stringify(draft) !== initialJson.current;

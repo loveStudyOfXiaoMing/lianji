@@ -7,6 +7,7 @@ import {
   CircleCheckBig,
   Play,
   Plus,
+  Sparkles,
   Square,
   Timer,
   X,
@@ -14,6 +15,7 @@ import {
 import { areaStyle } from '../constants';
 import { formatClock } from '../lib/date';
 import { playRestChime, tapHaptic, unlockAudio } from '../lib/feedback';
+import { getExerciseGuide, type ExerciseGuide } from '../lib/exerciseGuides';
 import { locateCurrentSet, restSecondsFor } from '../lib/guided';
 import {
   doneSetCount,
@@ -387,6 +389,8 @@ function GuidedWorkout({
                   <span className="workout-target">目标 {targetLabel(current.exercise.targetReps)}</span>
                 </div>
 
+                {phase !== 'rest' && <WorkoutExerciseAnalysis name={current.exercise.name} />}
+
                 {phase === 'rest' ? (
                   <div className="workout-rest">
                     <ProgressRing
@@ -575,5 +579,67 @@ function SetInputs({
         />
       </label>
     </div>
+  );
+}
+
+/** 动作解析直接展开在训练页里，不必再点「怎么练」才看得到步骤。 */
+function WorkoutExerciseAnalysis({ name }: { name: string }) {
+  const [guide, setGuide] = useState<ExerciseGuide | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setGuide(null);
+    getExerciseGuide(name)
+      .then((result) => {
+        if (alive) setGuide(result);
+      })
+      .catch(() => {
+        if (alive) setGuide(null);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [name]);
+
+  return (
+    <section className="workout-analysis" aria-label="动作解析">
+      <div className="workout-analysis-head">
+        <span className="workout-analysis-title">
+          <Sparkles size={13} />
+          动作解析
+        </span>
+        {guide && <span className="workout-analysis-meta">{guide.steps.length} 步 · 可上下滑动</span>}
+      </div>
+      {loading ? (
+        <p className="workout-analysis-loading">正在加载动作解析…</p>
+      ) : guide ? (
+        <>
+          <div className="workout-analysis-tags">
+            <span className="workout-analysis-tag">目标 {guide.target}</span>
+            <span className="workout-analysis-tag">{guide.equipment}</span>
+            {guide.secondary.length > 0 && (
+              <span className="workout-analysis-tag">辅助 {guide.secondary.join('、')}</span>
+            )}
+          </div>
+          <ol className="workout-analysis-steps">
+            {guide.steps.map((step, index) => (
+              <li key={index}>
+                <span>{index + 1}</span>
+                <p>{step}</p>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <p className="workout-analysis-loading">
+          这个自定义动作暂时没有步骤说明。可以从动作库里选择标准动作，会有中文解析。
+        </p>
+      )}
+    </section>
   );
 }

@@ -283,6 +283,108 @@
   font-weight: 650;
 }
 
+.workout-analysis {
+  margin-bottom: 15px;
+  padding: 11px 12px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.075);
+}
+
+.workout-analysis-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.workout-analysis-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lime-bright);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+}
+
+.workout-analysis-meta {
+  color: rgba(248, 246, 239, 0.5);
+  font-size: 9px;
+  font-weight: 550;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.workout-analysis-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.workout-analysis-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  color: rgba(248, 246, 239, 0.8);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.workout-analysis-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 188px;
+  margin: 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  list-style: none;
+}
+
+.workout-analysis-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.workout-analysis-steps li > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--lime-bright);
+  font-size: 8.5px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.workout-analysis-steps p {
+  margin: 0;
+  color: rgba(248, 246, 239, 0.86);
+  font-size: 10.5px;
+  line-height: 1.7;
+}
+
+.workout-analysis-loading {
+  margin: 0;
+  color: rgba(248, 246, 239, 0.55);
+  font-size: 10.5px;
+  line-height: 1.7;
+}
+
 .workout-entry-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

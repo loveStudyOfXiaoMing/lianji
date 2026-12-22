@@ -48,8 +48,8 @@ export default defineConfig({
         orientation: 'portrait',
         start_url: './',
         scope: './',
-        theme_color: '#151B16',
-        background_color: '#F4F1EA',
+        theme_color: '#F2F4F9',
+        background_color: '#EEF2F9',
         categories: ['health', 'fitness', 'lifestyle'],
         icons: [
           {
