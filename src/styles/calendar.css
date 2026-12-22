@@ -1,0 +1,589 @@
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(300px, 0.88fr);
+  gap: 21px;
+  align-items: start;
+}
+
+.calendar-card {
+  padding: 21px 21px 15px;
+  border-radius: 28px;
+}
+
+.calendar-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.calendar-toolbar h2 {
+  flex: 1;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.calendar-arrow {
+  background: rgba(21, 27, 22, 0.045);
+  width: 36px;
+  height: 36px;
+}
+
+.today-pill {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(255, 253, 248, 0.45);
+}
+
+.today-pill:hover {
+  background: var(--paper);
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 19px;
+  color: var(--muted-light);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.calendar-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 58px;
+  padding: 5px 2px;
+  border-radius: 17px;
+  color: var(--ink-soft);
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+.calendar-cell:hover {
+  background: var(--paper-soft);
+}
+
+.calendar-cell:active {
+  transform: scale(0.95);
+}
+
+.calendar-cell.is-outside {
+  opacity: 0.35;
+}
+
+.calendar-cell.is-selected {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 9px 20px rgba(21, 27, 22, 0.18);
+  opacity: 1;
+}
+
+.calendar-cell.is-selected:hover {
+  background: var(--ink);
+}
+
+.calendar-daynum {
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-today-ring {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 27px;
+  height: 27px;
+  border: 1.5px solid rgba(21, 27, 22, 0.25);
+  border-radius: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.calendar-cell.is-selected .calendar-today-ring {
+  border-color: rgba(215, 243, 106, 0.7);
+}
+
+.calendar-tag {
+  display: grid;
+  place-items: center;
+  min-width: 25px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgba(21, 27, 22, 0.05);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.calendar-tag.is-trained {
+  background: var(--ink);
+  color: var(--lime);
+}
+
+.calendar-tag.is-leave {
+  background: #f1e4d8;
+  color: #95613e;
+}
+
+.calendar-tag.is-rest {
+  background: #ece9e2;
+  color: var(--muted);
+}
+
+.calendar-cell.is-selected .calendar-tag {
+  background: rgba(255, 255, 255, 0.13) !important;
+  color: #f7f5ef !important;
+}
+
+.calendar-cell.is-selected .calendar-tag.is-trained {
+  background: var(--lime) !important;
+  color: var(--ink) !important;
+}
+
+.calendar-cell.is-selected .calendar-tag.is-leave {
+  background: rgba(242, 187, 145, 0.23) !important;
+  color: #f7d4b6 !important;
+}
+
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 12px;
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.calendar-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.legend-done {
+  background: var(--ink);
+}
+
+.legend-leave {
+  background: #d39a6d;
+}
+
+.legend-rest {
+  background: #c8c3b8;
+}
+
+.calendar-legend-note {
+  margin-left: auto;
+  color: var(--muted-light);
+}
+
+.calendar-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.day-detail-card {
+  padding: 20px 20px 18px;
+  border-radius: 25px;
+}
+
+.detail-date-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 16px;
+}
+
+.detail-date-big {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--lime);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.detail-date-row > div:nth-child(2) {
+  min-width: 0;
+}
+
+.detail-date-row .eyebrow {
+  margin-bottom: 2px;
+  font-size: 9px;
+}
+
+.detail-date-row h2 {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.detail-sub {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.detail-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.detail-state.done {
+  background: var(--lime-muted);
+  color: #506320;
+}
+
+.detail-state.leave {
+  background: #f5e7dc;
+  color: #915d3a;
+}
+
+.detail-state.plan {
+  background: #e6edf8;
+  color: #365b90;
+}
+
+.detail-state.rest {
+  background: rgba(21, 27, 22, 0.055);
+  color: var(--muted);
+}
+
+.detail-session-summary,
+.detail-routine {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 17px;
+}
+
+.detail-session-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  color: #fffdf8;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.detail-session-summary strong,
+.detail-routine h3 {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+
+.detail-routine .eyebrow {
+  margin-bottom: 1px;
+  font-size: 9px;
+}
+
+.detail-session-summary p,
+.detail-routine p:not(.eyebrow) {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.choice-tag {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.72);
+  color: var(--ink-soft);
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.detail-actions .btn-primary {
+  margin-left: auto;
+}
+
+.detail-actions-wrap {
+  margin-top: 12px;
+}
+
+.detail-footnote {
+  margin-top: 8px;
+  color: var(--muted-light);
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+
+.detail-exercise-list {
+  margin: 2px 1px 0;
+}
+
+.detail-exercise-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.detail-exercise-row:last-child {
+  border-bottom: 0;
+}
+
+.detail-exercise-row i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.detail-exercise-row span {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.detail-exercise-row strong {
+  flex-shrink: 0;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.detail-more {
+  margin-top: 7px;
+  color: var(--muted-light);
+  font-size: 10.5px;
+  text-align: right;
+}
+
+.detail-empty-copy {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.detail-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.detail-reset:hover {
+  color: var(--ink);
+}
+
+.detail-leave-box,
+.detail-rest-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--paper-soft);
+}
+
+.detail-leave-box {
+  border-color: rgba(171, 111, 64, 0.16);
+  background: #fbf3eb;
+  color: #9d673f;
+}
+
+.detail-leave-box > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.detail-leave-box strong,
+.detail-rest-box strong {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.detail-leave-box p,
+.detail-rest-box p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.detail-rest-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
+  background: var(--lime-muted);
+  color: #566b24;
+}
+
+.month-summary-card {
+  padding: 18px 19px 17px;
+  border-color: rgba(102, 128, 35, 0.14);
+  border-radius: 23px;
+  background: linear-gradient(140deg, #edf5d9 0%, #fbfdf4 100%);
+}
+
+.month-summary-card .eyebrow {
+  margin-bottom: 3px;
+  color: #657533;
+}
+
+.month-summary-card h2 {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.month-summary-numbers {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 14px 0 10px;
+}
+
+.month-summary-numbers span {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.month-summary-numbers strong {
+  color: var(--ink);
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.month-summary-numbers small {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.month-summary-numbers i {
+  width: 1px;
+  height: 28px;
+  background: rgba(21, 27, 22, 0.12);
+}
+
+.month-summary-card > p {
+  color: #687250;
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.month-summary-card .link-btn {
+  margin-top: 10px;
+  font-size: 11.5px;
+}
+
+.calendar-rule-card {
+  padding: 4px 4px 0;
+}
+
+.calendar-rule-card .eyebrow {
+  margin-bottom: 7px;
+}
+
+.calendar-rule-card p:not(.eyebrow) {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.75;
+}
+
+.calendar-rule-card strong {
+  color: var(--ink-soft);
+  font-weight: 700;
+}

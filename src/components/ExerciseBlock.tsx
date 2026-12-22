@@ -1,0 +1,158 @@
+import { Check, Minus, Plus, Trash2 } from 'lucide-react';
+import { areaStyle } from '../constants';
+import type { ExerciseLog, SetLog } from '../types';
+
+interface ExerciseBlockProps {
+  exercise: ExerciseLog;
+  index: number;
+  readOnly?: boolean;
+  onChangeSet: (exerciseId: string, setId: string, patch: Partial<Omit<SetLog, 'id'>>) => void;
+  onToggleSet: (exerciseId: string, setId: string, nextDone: boolean) => void;
+  onAddSet: (exerciseId: string) => void;
+  onRemoveLastSet: (exerciseId: string) => void;
+  onRemoveExercise?: (exercise: ExerciseLog) => void;
+}
+
+export function ExerciseBlock({
+  exercise,
+  index,
+  readOnly = false,
+  onChangeSet,
+  onToggleSet,
+  onAddSet,
+  onRemoveLastSet,
+  onRemoveExercise,
+}: ExerciseBlockProps) {
+  const style = areaStyle(exercise.area);
+  const done = exercise.sets.filter((set) => set.done).length;
+  const complete = exercise.sets.length > 0 && done === exercise.sets.length;
+
+  return (
+    <article className={`exercise-block ${complete ? 'is-complete' : ''}`}>
+      <header className="exercise-head">
+        <span className="exercise-index">{String(index + 1).padStart(2, '0')}</span>
+        <div className="exercise-title-wrap">
+          <div className="exercise-title-row">
+            <h3>{exercise.name}</h3>
+            <span className="area-tag" style={{ background: style.soft, color: style.ink }}>
+              {style.label}
+            </span>
+          </div>
+          <p className="exercise-meta">
+            {exercise.sets.length} 组
+            {exercise.targetReps ? ` · 目标 ${exercise.targetReps}${/\d/.test(exercise.targetReps) && !/秒|米/.test(exercise.targetReps) ? ' 次' : ''}` : ''}
+            <span className="exercise-done-count"> · 已完成 {done}/{exercise.sets.length}</span>
+          </p>
+        </div>
+        {!readOnly && onRemoveExercise && (
+          <button
+            type="button"
+            className="icon-btn exercise-remove"
+            onClick={() => onRemoveExercise(exercise)}
+            aria-label={`移除 ${exercise.name}`}
+            title="移除动作"
+          >
+            <Trash2 size={16} />
+          </button>
+        )}
+      </header>
+
+      {exercise.note && <p className="exercise-note">{exercise.note}</p>}
+
+      <div className="set-table">
+        <div className="set-head" aria-hidden="true">
+          <span>组</span>
+          <span>重量 <small>kg</small></span>
+          <span>次数</span>
+          <span>{readOnly ? '已做' : '完成'}</span>
+        </div>
+        {exercise.sets.map((set, setIndex) => (
+          <div key={set.id} className={`set-row ${set.done ? 'is-done' : ''}`}>
+            <span className="set-number">{setIndex + 1}</span>
+            {readOnly ? (
+              <>
+                <span className="set-readonly">{set.weight ?? '—'}</span>
+                <span className="set-readonly">{set.reps ?? '—'}</span>
+                <span className="set-done-static" aria-label="已完成"><Check size={17} strokeWidth={2.8} /></span>
+              </>
+            ) : (
+              <>
+                <label className="sr-only" htmlFor={`${set.id}-weight`}>
+                  {exercise.name} 第 {setIndex + 1} 组重量，千克
+                </label>
+                <input
+                  id={`${set.id}-weight`}
+                  className="set-input"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="0.5"
+                  placeholder="—"
+                  value={set.weight ?? ''}
+                  onChange={(event) =>
+                    onChangeSet(exercise.id, set.id, {
+                      weight:
+                        event.target.value === '' || !Number.isFinite(Number(event.target.value))
+                          ? null
+                          : Math.max(0, Number(event.target.value)),
+                    })
+                  }
+                />
+                <label className="sr-only" htmlFor={`${set.id}-reps`}>
+                  {exercise.name} 第 {setIndex + 1} 组次数
+                </label>
+                <input
+                  id={`${set.id}-reps`}
+                  className="set-input"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step="1"
+                  placeholder="—"
+                  value={set.reps ?? ''}
+                  onChange={(event) =>
+                    onChangeSet(exercise.id, set.id, {
+                      reps:
+                        event.target.value === '' || !Number.isFinite(Number(event.target.value))
+                          ? null
+                          : Math.max(0, Math.round(Number(event.target.value))),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  className={`set-check ${set.done ? 'is-done' : ''}`}
+                  aria-pressed={set.done}
+                  aria-label={`第 ${setIndex + 1} 组${set.done ? '取消完成' : '标记完成'}`}
+                  onClick={() => onToggleSet(exercise.id, set.id, !set.done)}
+                >
+                  <Check size={19} strokeWidth={3} />
+                </button>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {!readOnly && (
+        <div className="exercise-footer">
+          <button type="button" className="text-btn" onClick={() => onAddSet(exercise.id)}>
+            <Plus size={15} />
+            加一组
+          </button>
+          {exercise.sets.length > 1 && (
+            <button
+              type="button"
+              className="text-btn text-btn-muted"
+              onClick={() => onRemoveLastSet(exercise.id)}
+              aria-label={`移除 ${exercise.name} 的最后一组`}
+            >
+              <Minus size={15} />
+              减一组
+            </button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}

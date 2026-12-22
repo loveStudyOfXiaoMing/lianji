@@ -1,0 +1,1238 @@
+@media (min-width: 901px) {
+  .bottom-nav {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: none !important;
+  }
+
+  .rest-timer {
+    right: 28px;
+    bottom: 24px;
+    left: auto;
+    width: 360px;
+    transform: none;
+    animation: none;
+  }
+}
+
+@media (max-width: 1060px) and (min-width: 901px) {
+  .day-layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 19px;
+  }
+
+  .hero-card {
+    padding-right: 24px;
+    padding-left: 25px;
+  }
+
+  .day-aside .card {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+
+  .hero-ghost {
+    font-size: 104px;
+  }
+}
+
+@media (max-width: 900px) {
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: block;
+  }
+
+  .app-shell {
+    padding: 0 16px 26px;
+  }
+
+  .app-shell.has-bottom-nav {
+    padding-bottom: calc(101px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell.no-bottom-nav {
+    padding-bottom: calc(17px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .topbar {
+    height: calc(62px + env(safe-area-inset-top, 0px));
+    margin: 0 -16px;
+    padding: env(safe-area-inset-top, 0px) 16px 0;
+    gap: 12px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 35px;
+    height: 35px;
+  }
+
+  .brand-word {
+    font-size: 23px;
+  }
+
+  .brand-word small {
+    margin-top: 4px;
+    font-size: 7px;
+  }
+
+  .desktop-nav,
+  .local-status {
+    display: none;
+  }
+
+  .topbar-right {
+    margin-left: auto;
+  }
+
+  .top-avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 17px;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    z-index: 120;
+    left: 50%;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    width: min(calc(100vw - 24px), 460px);
+    height: 66px;
+    padding: 6px 8px;
+    border: 1px solid rgba(21, 27, 22, 0.08);
+    border-radius: 25px;
+    background: rgba(255, 253, 248, 0.94);
+    box-shadow: 0 18px 46px rgba(21, 27, 22, 0.17), 0 2px 4px rgba(21, 27, 22, 0.05);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    transform: translateX(-50%);
+  }
+
+  .bottom-nav-item {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 19px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 1.2;
+    transition: color 0.18s ease, transform 0.16s ease;
+  }
+
+  .bottom-nav-item:active {
+    transform: scale(0.96);
+  }
+
+  .bottom-nav-icon {
+    display: grid;
+    place-items: center;
+    width: 43px;
+    height: 29px;
+    border-radius: 11px;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+
+  .bottom-nav-item.is-active {
+    color: var(--ink);
+    font-weight: 750;
+  }
+
+  .bottom-nav-item.is-active .bottom-nav-icon {
+    background: var(--ink);
+    color: var(--lime);
+  }
+
+  .page-intro {
+    margin: 19px 0 17px;
+  }
+
+  .page-intro h1 {
+    font-size: 30px;
+    line-height: 1.25;
+  }
+
+  .page-sub {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  .page {
+    padding-bottom: 4px;
+  }
+
+  .card {
+    padding: 18px;
+    border-radius: 23px;
+  }
+
+  .section-heading h2 {
+    font-size: 18px;
+  }
+
+  .toast-host {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    width: min(calc(100vw - 22px), 440px);
+  }
+
+  .toast {
+    font-size: 12px;
+    padding: 10px 11px 10px 13px;
+  }
+
+  .sheet-head {
+    padding: 12px 18px 11px;
+  }
+
+  .sheet-head h2 {
+    font-size: 21px;
+  }
+
+  .sheet-body {
+    padding: 3px 18px 20px;
+  }
+
+  .sheet-footer {
+    padding: 12px 18px calc(13px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sheet-actions .btn {
+    padding-right: 15px;
+    padding-left: 15px;
+    font-size: 13px;
+  }
+
+  /* ---------- Day ---------- */
+  .day-page .page-intro {
+    margin-top: 16px;
+    margin-bottom: 14px;
+  }
+
+  .day-page .page-intro h1 {
+    font-size: 25px;
+    line-height: 1.3;
+  }
+
+  .day-page .page-intro .eyebrow {
+    margin-bottom: 6px;
+  }
+
+  .day-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .day-main {
+    width: 100%;
+  }
+
+  .day-topline {
+    grid-template-columns: 55px minmax(0, 1fr) 55px;
+    margin: 17px 0 13px;
+  }
+
+  .day-topline h1 {
+    font-size: 17px;
+  }
+
+  .hero-card {
+    gap: 5px;
+    min-height: 211px;
+    padding: 21px 19px 19px;
+    border-radius: 27px;
+  }
+
+  .hero-eyebrow {
+    gap: 6px;
+    margin-bottom: 9px;
+    font-size: 8.8px;
+    letter-spacing: 0.11em;
+  }
+
+  .hero-eyebrow i {
+    width: 6px;
+    height: 6px;
+    box-shadow: 0 0 0 3px rgba(215, 243, 106, 0.12);
+  }
+
+  .hero-copy h2 {
+    font-size: clamp(28px, 7.8vw, 38px);
+    letter-spacing: -0.055em;
+    line-height: 1.17;
+  }
+
+  .hero-meta {
+    margin-top: 8px;
+    font-size: 11.2px;
+    line-height: 1.65;
+  }
+
+  .hero-actions {
+    margin-top: 14px;
+  }
+
+  .hero-cta {
+    min-height: 40px;
+    padding: 8px 12px 8px 15px;
+    font-size: 11.5px;
+  }
+
+  .hero-roundel {
+    width: 82px;
+    height: 82px;
+    font-size: 34px;
+  }
+
+  .hero-roundel span {
+    font-size: 7px;
+  }
+
+  .hero-ghost {
+    right: -3px;
+    bottom: -14px;
+    font-size: 96px;
+  }
+
+  .hero-ring-number {
+    font-size: 23px;
+  }
+
+  .hero-ring-label {
+    font-size: 8.5px;
+    margin-top: 5px;
+  }
+
+  .hero-underbar {
+    min-height: 35px;
+    margin: 7px 2px 9px;
+    gap: 6px;
+  }
+
+  .hero-step {
+    font-size: 10.5px;
+  }
+
+  .subtle-action {
+    min-height: 30px;
+    padding: 5px 8px;
+    font-size: 10.5px;
+  }
+
+  .week-card {
+    gap: 2px;
+    margin-bottom: 17px;
+    padding: 5px;
+    border-radius: 21px;
+  }
+
+  .week-cell {
+    gap: 4px;
+    min-height: 73px;
+    padding: 8px 2px 7px;
+    border-radius: 16px;
+  }
+
+  .week-date {
+    font-size: 18px;
+  }
+
+  .week-day {
+    font-size: 10px;
+  }
+
+  .week-plan {
+    width: 23px;
+    height: 21px;
+    font-size: 9.5px;
+  }
+
+  .list-heading {
+    margin-bottom: 11px;
+  }
+
+  .list-heading h2 {
+    font-size: 20px;
+  }
+
+  .session-block {
+    gap: 9px;
+    margin-bottom: 10px;
+  }
+
+  .exercise-block {
+    padding: 15px 14px 10px;
+    border-radius: 21px;
+  }
+
+  .exercise-head {
+    gap: 8px;
+    margin-bottom: 9px;
+  }
+
+  .exercise-index {
+    min-width: 17px;
+    margin-top: 3px;
+    font-size: 9.5px;
+  }
+
+  .exercise-title-row {
+    gap: 6px;
+  }
+
+  .exercise-title-row h3 {
+    font-size: 16px;
+  }
+
+  .area-tag {
+    padding: 2px 6px;
+    font-size: 9px;
+  }
+
+  .exercise-meta {
+    margin-top: 4px;
+    font-size: 10.5px;
+  }
+
+  .exercise-remove {
+    width: 32px;
+    height: 31px;
+    margin: -3px -6px 0 0;
+  }
+
+  .exercise-note {
+    margin-bottom: 9px;
+    padding: 7px 9px;
+    font-size: 10.5px;
+  }
+
+  .set-head,
+  .set-row {
+    grid-template-columns: 27px minmax(0, 1fr) minmax(0, 0.84fr) 40px;
+    column-gap: 6px;
+  }
+
+  .set-head {
+    padding-bottom: 1px;
+    font-size: 9px;
+  }
+
+  .set-row {
+    padding: 4px 2px;
+  }
+
+  .set-number {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    font-size: 10.5px;
+  }
+
+  .set-input {
+    height: 43px;
+    border-radius: 11px;
+  }
+
+  .set-check {
+    width: 37px;
+    height: 37px;
+  }
+
+  .exercise-footer {
+    padding-top: 6px;
+  }
+
+  .exercise-footer .text-btn {
+    padding: 7px 0;
+    font-size: 11px;
+  }
+
+  .add-exercise-btn {
+    min-height: 48px;
+    border-radius: 17px;
+    font-size: 12.5px;
+  }
+
+  .session-note-card {
+    padding: 11px 13px 9px;
+    border-radius: 17px;
+  }
+
+  .preview-card {
+    padding: 2px 14px;
+    border-radius: 21px;
+  }
+
+  .preview-row {
+    gap: 7px;
+    padding: 11px 0;
+  }
+
+  .preview-copy strong {
+    font-size: 13px;
+  }
+
+  .preview-index {
+    width: 17px;
+    font-size: 9px;
+  }
+
+  .preview-copy small {
+    font-size: 9.5px;
+  }
+
+  .preview-target strong {
+    font-size: 12.5px;
+  }
+
+  .preview-target span {
+    font-size: 10px;
+  }
+
+  .recovery-card {
+    gap: 15px;
+    padding: 18px;
+    border-radius: 23px;
+  }
+
+  .recovery-top {
+    gap: 10px;
+  }
+
+  .recovery-symbol {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+  }
+
+  .recovery-top h2 {
+    font-size: 23px;
+  }
+
+  .recovery-top p:not(.eyebrow) {
+    font-size: 11.5px;
+  }
+
+  .leave-info-card {
+    padding: 17px;
+    border-radius: 22px;
+    gap: 11px;
+  }
+
+  .leave-info-card h2 {
+    font-size: 16.5px;
+  }
+
+  .completion-card {
+    gap: 10px;
+    padding: 14px;
+    border-radius: 21px;
+  }
+
+  .completion-card > div {
+    min-width: 160px;
+  }
+
+  .completion-card h2 {
+    font-size: 20px;
+  }
+
+  .completion-card .btn {
+    margin-left: 54px;
+  }
+
+  .today-extras.mobile-only {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 17px;
+  }
+
+  .today-extras .rhythm-card,
+  .today-extras .weight-mini-card {
+    padding: 17px 16px 15px;
+    border-radius: 22px;
+  }
+
+  .rest-timer {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    width: min(calc(100vw - 24px), 460px);
+  }
+
+  /* ---------- Calendar ---------- */
+  .calendar-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .calendar-card {
+    padding: 15px 12px 12px;
+    border-radius: 24px;
+  }
+
+  .calendar-toolbar {
+    gap: 5px;
+  }
+
+  .calendar-toolbar h2 {
+    font-size: 17px;
+  }
+
+  .calendar-arrow {
+    width: 34px;
+    height: 34px;
+  }
+
+  .today-pill {
+    min-height: 32px;
+    padding: 5px 9px;
+    font-size: 10.5px;
+  }
+
+  .calendar-weekdays {
+    margin-top: 15px;
+    font-size: 10px;
+  }
+
+  .calendar-grid {
+    gap: 2px;
+    margin-top: 5px;
+  }
+
+  .calendar-cell {
+    gap: 5px;
+    min-height: 52px;
+    padding: 4px 0;
+    border-radius: 15px;
+  }
+
+  .calendar-daynum {
+    font-size: 14.5px;
+  }
+
+  .calendar-today-ring {
+    top: 1px;
+    width: 25px;
+    height: 25px;
+  }
+
+  .calendar-tag {
+    min-width: 24px;
+    height: 21px;
+    padding: 0 5px;
+    border-radius: 7px;
+    font-size: 9.5px;
+  }
+
+  .calendar-legend {
+    gap: 6px 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    font-size: 9.5px;
+  }
+
+  .calendar-legend-note {
+    display: none;
+  }
+
+  .calendar-side {
+    gap: 12px;
+  }
+
+  .day-detail-card {
+    padding: 16px 15px 14px;
+    border-radius: 22px;
+  }
+
+  .detail-date-row {
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 13px;
+  }
+
+  .detail-date-big {
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+    font-size: 22px;
+  }
+
+  .detail-date-row h2 {
+    font-size: 15.5px;
+    white-space: normal;
+  }
+
+  .detail-state {
+    padding: 4px 7px;
+    font-size: 9.5px;
+  }
+
+  .detail-session-summary,
+  .detail-routine {
+    padding: 10px;
+    border-radius: 15px;
+  }
+
+  .detail-session-mark {
+    width: 37px;
+    height: 37px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+
+  .detail-actions .btn {
+    min-height: 40px;
+  }
+
+  .month-summary-card {
+    padding: 16px;
+    border-radius: 21px;
+  }
+
+  .calendar-rule-card {
+    padding: 2px 4px 0;
+  }
+
+  /* ---------- Trends ---------- */
+  .trends-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 17px;
+    min-height: 0;
+    margin-bottom: 15px;
+    padding: 21px 19px 17px;
+    border-radius: 27px;
+  }
+
+  .trends-hero-copy h2 {
+    font-size: clamp(28px, 8vw, 36px);
+  }
+
+  .trends-hero-copy .eyebrow {
+    margin-bottom: 7px;
+    font-size: 9px;
+  }
+
+  .trends-hero-copy p:not(.eyebrow) {
+    margin-top: 7px;
+    font-size: 11px;
+    line-height: 1.7;
+  }
+
+  .trends-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    padding: 11px 3px;
+    border-radius: 18px;
+  }
+
+  .trends-hero-stats div {
+    min-width: 0;
+    padding: 2px 10px;
+  }
+
+  .trends-hero-stats div + div {
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .trends-hero-stats strong {
+    font-size: 24px;
+  }
+
+  .trends-hero-stats span {
+    font-size: 9.5px;
+  }
+
+  .trends-hero-ghost {
+    right: 0;
+    bottom: -18px;
+    font-size: 120px;
+  }
+
+  .trends-top-grid,
+  .trends-two-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .trends-page .card {
+    padding: 17px 15px;
+    border-radius: 23px;
+  }
+
+  .trends-page .section-heading {
+    margin-bottom: 13px;
+  }
+
+  .trends-page .section-heading h2 {
+    font-size: 18px;
+  }
+
+  .heatmap-card {
+    padding-bottom: 15px !important;
+  }
+
+  .weekly-bars {
+    gap: 5px;
+    height: 164px;
+  }
+
+  .bar-track {
+    max-width: 24px;
+  }
+
+  .weight-panel {
+    margin-bottom: 14px;
+    padding: 17px 15px 14px !important;
+  }
+
+  .weight-head {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .weight-head-actions {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .weight-layout {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .weight-chart-panel {
+    margin: 0 -2px;
+  }
+
+  .chart-legend {
+    margin-top: 4px;
+  }
+
+  .weight-side {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+    align-items: start;
+  }
+
+  .weight-current {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 7px 10px;
+    padding-bottom: 7px;
+  }
+
+  .weight-current .eyebrow {
+    flex-basis: 100%;
+    margin-bottom: 0;
+  }
+
+  .weight-current strong {
+    font-size: 32px;
+  }
+
+  .weight-current p:not(.eyebrow) {
+    margin-top: 0;
+  }
+
+  .weight-stat-row {
+    padding: 8px 0;
+    font-size: 11px;
+  }
+
+  .weight-goal-text {
+    grid-column: 1 / -1;
+    margin: 0 0 5px;
+  }
+
+  .weight-recent-list {
+    grid-column: 1 / -1;
+    margin-top: 3px;
+  }
+
+  .weight-recent-row {
+    padding: 6px 0;
+  }
+
+  .ai-coach-card {
+    padding: 20px 17px 17px;
+    border-radius: 25px;
+  }
+
+  .ai-coach-head {
+    gap: 10px;
+  }
+
+  .ai-coach-icon {
+    width: 41px;
+    height: 41px;
+    border-radius: 13px;
+  }
+
+  .ai-coach-head h2 {
+    font-size: 27px;
+  }
+
+  .ai-coach-head p:not(.eyebrow) {
+    font-size: 11.5px;
+    line-height: 1.75;
+  }
+
+  .ai-controls {
+    margin-top: 15px;
+    gap: 8px;
+  }
+
+  .ai-range-select button {
+    padding: 6px 10px;
+  }
+
+  .ai-generate {
+    flex: 1;
+    min-width: 140px;
+    min-height: 43px;
+  }
+
+  .ai-report {
+    margin-top: 14px;
+    padding: 15px 14px 13px;
+    border-radius: 18px;
+  }
+
+  .ai-report-head h3 {
+    font-size: 17px;
+  }
+
+  .markdown-lite {
+    font-size: 13px;
+    line-height: 1.82;
+  }
+
+  .markdown-lite h3 {
+    font-size: 14.5px;
+  }
+
+  .ai-privacy-note {
+    font-size: 10px;
+  }
+
+  .ai-disclaimer {
+    font-size: 10px;
+  }
+
+  /* ---------- Settings ---------- */
+  .settings-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .settings-col {
+    gap: 13px;
+  }
+
+  .profile-card {
+    padding: 20px 18px 16px;
+    border-radius: 25px;
+  }
+
+  .profile-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+    font-size: 23px;
+  }
+
+  .profile-copy h2 {
+    font-size: 24px;
+  }
+
+  .profile-copy p:not(.eyebrow) {
+    font-size: 10px;
+  }
+
+  .profile-edit {
+    top: 17px;
+    right: 15px;
+    padding: 6px 9px;
+    font-size: 10px;
+  }
+
+  .profile-stats {
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 13px;
+  }
+
+  .profile-stats strong {
+    font-size: 23px;
+  }
+
+  .profile-stats div + div {
+    padding-left: 10px;
+  }
+
+  .settings-block {
+    padding: 17px 15px 12px;
+    border-radius: 23px;
+  }
+
+  .settings-row {
+    gap: 9px;
+    padding: 10px 6px;
+  }
+
+  .settings-row-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+
+  .settings-row-copy strong {
+    font-size: 12.5px;
+  }
+
+  .settings-row-copy small {
+    font-size: 10px;
+  }
+
+  .integration-card {
+    padding: 11px;
+  }
+
+  .integration-copy small {
+    white-space: normal;
+  }
+
+  .integration-tag {
+    font-size: 8.5px;
+  }
+
+  .data-actions {
+    gap: 7px;
+  }
+
+  .data-action-btn {
+    gap: 7px;
+    padding: 8px;
+  }
+
+  .data-action-btn small {
+    font-size: 8.5px;
+  }
+
+  .install-card {
+    padding: 16px 15px 14px;
+    border-radius: 23px;
+  }
+
+  .install-card h2 {
+    font-size: 17px;
+  }
+
+  .install-steps {
+    gap: 5px 7px;
+    font-size: 9.5px;
+  }
+
+  .settings-footer {
+    font-size: 9px;
+  }
+
+  /* ---------- Routine editor ---------- */
+  .routine-editor-page {
+    padding-bottom: 100px;
+  }
+
+  .editor-top {
+    margin: 18px 0 14px;
+  }
+
+  .editor-top h1 {
+    font-size: 19px;
+  }
+
+  .routine-preview {
+    gap: 11px;
+    margin-bottom: 13px;
+    padding: 16px 17px;
+    border-radius: 24px;
+  }
+
+  .routine-preview-mark {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    font-size: 21px;
+  }
+
+  .routine-preview-copy h2 {
+    font-size: 23px;
+  }
+
+  .editor-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .editor-card {
+    padding: 17px 15px;
+    border-radius: 23px;
+  }
+
+  .editor-exercise {
+    gap: 5px;
+    padding: 8px;
+  }
+
+  .editor-exercise-actions .icon-btn-small {
+    width: 26px;
+  }
+
+  .editor-bottom-bar {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: calc(100vw - 24px);
+  }
+
+  .field-grid {
+    gap: 9px;
+  }
+
+  .form-stack {
+    gap: 15px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-copy h2 {
+    font-size: clamp(27px, 7.7vw, 32px);
+  }
+
+  .hero-card {
+    padding-right: 16px;
+    padding-left: 17px;
+  }
+
+  .hero-meta {
+    font-size: 10.7px;
+  }
+
+  .week-cell {
+    min-height: 70px;
+  }
+
+  .week-date {
+    font-size: 17px;
+  }
+
+  .profile-copy {
+    padding-right: 48px;
+  }
+
+  .profile-stats strong {
+    font-size: 21px;
+  }
+
+  .data-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .data-action-btn {
+    padding: 8px 7px;
+  }
+
+  .data-action-btn > span {
+    width: 30px;
+    height: 30px;
+  }
+
+  .install-steps svg {
+    display: none;
+  }
+
+  .install-steps {
+    justify-content: space-between;
+  }
+
+  .detail-actions .btn {
+    flex: 1;
+    min-width: 0;
+    padding-right: 10px;
+    padding-left: 10px;
+    font-size: 11.5px;
+  }
+
+  .detail-actions .btn-primary {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 350px) {
+  .app-shell {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .topbar {
+    margin-right: -12px;
+    margin-left: -12px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .hero-card {
+    padding: 18px 13px 17px;
+    border-radius: 24px;
+  }
+
+  .hero-copy h2 {
+    font-size: 26px;
+  }
+
+  .hero-meta {
+    font-size: 10px;
+  }
+
+  .week-cell {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .set-head,
+  .set-row {
+    column-gap: 4px;
+  }
+
+  .welcome-inner {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .welcome-cycle-item > i {
+    display: none;
+  }
+
+  .welcome-cycle {
+    justify-content: space-around;
+  }
+}
