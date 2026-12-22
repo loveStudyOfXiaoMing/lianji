@@ -12,6 +12,7 @@ export type DeepSeekErrorCode =
   | 'bad-request'
   | 'server'
   | 'empty'
+  | 'format'
   | 'timeout';
 
 export class DeepSeekError extends Error {

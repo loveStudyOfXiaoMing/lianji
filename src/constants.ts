@@ -63,7 +63,7 @@ export const WEEKDAYS_SHORT = ['一', '二', '三', '四', '五', '六', '日'];
 export const WEEKDAYS_FULL = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
 export const STORAGE_KEY = 'lianji.state.v1';
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 export const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
 export const DEEPSEEK_MODELS = [
   { id: 'deepseek-chat', name: 'DeepSeek V3 · 快速' },

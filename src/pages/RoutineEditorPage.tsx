@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Pencil,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import {
@@ -13,11 +14,13 @@ import {
 } from '../constants';
 import { deleteRoutine } from '../lib/actions';
 import { uid } from '../lib/id';
+import type { ExerciseRecommendation } from '../lib/exerciseAdvisor';
 import { useFitness } from '../store';
 import type { Area, Routine, RoutineExercise } from '../types';
 import { ConfirmSheet } from '../components/Sheet';
 import { ExerciseEditSheet } from '../components/ExerciseEditSheet';
 import { ExercisePicker } from '../components/ExercisePicker';
+import { AiExerciseAdvisorSheet } from '../components/AiExerciseAdvisorSheet';
 
 interface RoutineEditorPageProps {
   routineId: string;
@@ -35,6 +38,13 @@ function newRoutine(): Routine {
   };
 }
 
+function recommendedRestSeconds(area: Area): number {
+  if (area === 'legs' || area === 'glutes') return 120;
+  if (area === 'arms') return 75;
+  if (area === 'core' || area === 'cardio') return 60;
+  return 90;
+}
+
 export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProps) {
   const { state, setState, notify } = useFitness();
   const isNew = routineId === 'new';
@@ -43,6 +53,7 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
     isNew ? newRoutine() : existing ? { ...existing, exercises: existing.exercises.map((exercise) => ({ ...exercise })) } : newRoutine(),
   );
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [advisorOpen, setAdvisorOpen] = useState(false);
   const [editingExerciseId, setEditingExerciseId] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -110,6 +121,33 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
     };
     setDraft((current) => ({ ...current, exercises: [...current.exercises, exercise] }));
     setEditingExerciseId(exercise.id);
+  };
+
+  const applyRecommendations = (items: ExerciseRecommendation[]) => {
+    const existing = new Set(draft.exercises.map((exercise) => exercise.name.trim().toLowerCase()));
+    const additions: RoutineExercise[] = [];
+    for (const item of items) {
+      const name = item.guide.name.trim();
+      const key = name.toLowerCase();
+      if (!name || existing.has(key)) continue;
+      existing.add(key);
+      additions.push({
+        id: uid('routine-ex'),
+        name,
+        area: item.guide.area,
+        targetSets: item.sets,
+        targetReps: item.reps,
+        targetWeight: null,
+        restSec: recommendedRestSeconds(item.guide.area),
+      });
+    }
+    if (additions.length) {
+      setDraft((current) => ({ ...current, exercises: [...current.exercises, ...additions] }));
+      notify(`已把 ${additions.length} 个动作加入模板，记得保存`, 'success');
+    } else {
+      notify('推荐的动作已经在模板里了', 'warn');
+    }
+    setAdvisorOpen(false);
   };
 
   const attemptBack = () => {
@@ -259,16 +297,26 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
               <p className="eyebrow">EXERCISES</p>
               <h2>动作与目标</h2>
             </div>
-            <button type="button" className="btn btn-soft btn-small" onClick={() => setPickerOpen(true)}>
-              <Plus size={16} />
-              添加动作
-            </button>
+            <div className="editor-heading-actions">
+              <button
+                type="button"
+                className="btn btn-dark btn-small advisor-open-btn"
+                onClick={() => setAdvisorOpen(true)}
+              >
+                <Sparkles size={15} />
+                AI 推荐
+              </button>
+              <button type="button" className="btn btn-soft btn-small" onClick={() => setPickerOpen(true)}>
+                <Plus size={16} />
+                添加动作
+              </button>
+            </div>
           </div>
           {draft.exercises.length === 0 ? (
             <div className="editor-empty">
               <div className="editor-empty-icon"><Plus size={22} /></div>
               <strong>还没有动作</strong>
-              <p>从动作库挑选，或直接输入自己的动作名称。</p>
+              <p>从动作库挑选、让 AI 推荐，或直接输入自己的动作名称。</p>
               <button type="button" className="btn btn-dark btn-small" onClick={() => setPickerOpen(true)}>
                 添加第一个动作
               </button>
@@ -355,6 +403,13 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
         onPick={handlePick}
         areaHint={draft.area}
         title="给模板添加动作"
+      />
+      <AiExerciseAdvisorSheet
+        open={advisorOpen}
+        onClose={() => setAdvisorOpen(false)}
+        onApply={applyRecommendations}
+        existingNames={draft.exercises.map((exercise) => exercise.name)}
+        areaHint={draft.area}
       />
       <ExerciseEditSheet
         open={!!editingExerciseId}

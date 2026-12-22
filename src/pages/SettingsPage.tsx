@@ -217,7 +217,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
                   <small>
                     {deepSeekConfigured
                       ? `已配置 · ${deepSeekModelLabel}`
-                      : '按需生成训练复盘与下周建议'}
+                      : '按需生成复盘，或推荐模板动作'}
                   </small>
                   <span className="integration-tag">BYOK · 密钥仅存本机</span>
                 </span>
@@ -261,7 +261,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
             <div className="data-privacy-points">
               <span><ShieldCheck size={15} />无账号、无统计脚本、无广告</span>
               <span><ShieldCheck size={15} />DeepSeek API Key 只存在这台设备</span>
-              <span><ShieldCheck size={15} />DeepSeek 只接收聚合训练摘要，不在后台自动调用</span>
+              <span><ShieldCheck size={15} />DeepSeek 只接收聚合训练摘要或你主动提交的推荐要求，不在后台自动调用</span>
             </div>
             <button type="button" className="danger-text-btn" onClick={() => setClearOpen(true)}>
               <Trash2 size={16} />

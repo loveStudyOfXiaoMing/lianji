@@ -128,13 +128,13 @@ export function DeepSeekSheet({ open, onClose }: DeepSeekSheetProps) {
   };
 
   return (
-    <Sheet open={open} onClose={onClose} eyebrow="DEEPSEEK · BYOK" title="DeepSeek 训练复盘" size="tall">
+    <Sheet open={open} onClose={onClose} eyebrow="DEEPSEEK · BYOK" title="DeepSeek 智能辅助" size="tall">
       <form className="form-stack" onSubmit={submit}>
         <div className="ds-intro">
           <span className="ds-logo"><KeyRound size={22} /></span>
           <div>
             <h3>用你自己的 DeepSeek Key</h3>
-            <p>生成训练复盘时才调用一次 API，按 DeepSeek 的实际用量计费。不开启任何后台自动请求。</p>
+            <p>生成训练复盘或推荐模板动作时才调用一次 API，按 DeepSeek 的实际用量计费。不开启任何后台自动请求。</p>
           </div>
         </div>
         <a
@@ -232,7 +232,7 @@ export function DeepSeekSheet({ open, onClose }: DeepSeekSheetProps) {
             />
           </div>
         </div>
-        <p className="field-hint">日常复盘推荐 deepseek-chat（快、便宜）；deepseek-reasoner 会多花一点时间做推理。</p>
+        <p className="field-hint">日常复盘和动作推荐推荐 deepseek-chat（快、便宜）；deepseek-reasoner 会多花一点时间做推理。</p>
 
         {error && <div className="form-error-box" role="alert"><CircleAlert size={17} /><span>{error}</span></div>}
         {testResult && (
@@ -258,7 +258,7 @@ export function DeepSeekSheet({ open, onClose }: DeepSeekSheetProps) {
             移除本机保存的 API Key
           </button>
         )}
-        <p className="form-hint ds-cost-note">每次“生成复盘”会发送一条非流式 chat completion 请求；测试连接也会消耗极少量 token。若用代理/中转地址，请确认该地址与 DeepSeek API 兼容。</p>
+        <p className="form-hint ds-cost-note">每次「生成复盘」或「AI 推荐动作」会各发送一条非流式请求；动作推荐会附带完整动作目录，输入量比复盘大一些。测试连接也会消耗极少量 token。若用代理/中转地址，请确认该地址与 DeepSeek API 兼容。</p>
       </form>
     </Sheet>
   );
