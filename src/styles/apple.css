@@ -660,3 +660,53 @@ body::before {
     color: var(--blue);
   }
 }
+
+/*
+ * The minifier keeps only the prefixed copy when both declarations are in one
+ * rule. Repeat the standard property in a feature query so Chromium and newer
+ * Safari also get the frosted-glass blur; older Safari uses the -webkit- rules.
+ */
+@supports (backdrop-filter: blur(1px)) {
+  .topbar {
+    backdrop-filter: blur(28px) saturate(1.7);
+  }
+
+  .desktop-nav {
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+
+  .card {
+    backdrop-filter: blur(26px) saturate(1.55);
+  }
+
+  .hero-cta {
+    backdrop-filter: blur(16px);
+  }
+
+  .today-ai-banner {
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+
+  .workout-exit,
+  .workout-total {
+    backdrop-filter: blur(20px) saturate(1.5);
+  }
+
+  .sheet-layer {
+    backdrop-filter: blur(12px);
+  }
+
+  .sheet {
+    backdrop-filter: blur(30px) saturate(1.6);
+  }
+
+  @media (max-width: 900px) {
+    .topbar {
+      backdrop-filter: blur(28px) saturate(1.7);
+    }
+
+    .bottom-nav {
+      backdrop-filter: blur(30px) saturate(1.8);
+    }
+  }
+}
