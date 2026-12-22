@@ -272,10 +272,6 @@
   border-radius: 14px;
 }
 
-.og-logo-soft {
-  background: #e4eff4;
-  color: #2e6079;
-}
 
 .ds-logo-soft {
   background: var(--ink);
@@ -738,16 +734,15 @@
   line-height: 1.75;
 }
 
-/* ---------- OpenGym sheet ---------- */
-.og-intro,
-.ds-intro {
+/* ---------- DeepSeek sheet & shared option controls ---------- */
+
+.ds-intro{
   display: flex;
   align-items: flex-start;
   gap: 11px;
 }
 
-.og-logo,
-.ds-logo {
+.ds-logo{
   flex: none;
   display: grid;
   place-items: center;
@@ -756,239 +751,26 @@
   border-radius: 14px;
 }
 
-.og-logo {
-  background: #e4eff4;
-  color: #2e6079;
-}
-
-.ds-logo {
+.ds-logo{
   background: var(--lime);
   color: var(--ink);
 }
 
-.og-intro h3,
-.ds-intro h3 {
+.ds-intro h3{
   font-size: 15.5px;
   font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1.45;
 }
 
-.og-intro p,
-.ds-intro p {
+.ds-intro p{
   margin-top: 4px;
   color: var(--muted);
   font-size: 11.5px;
   line-height: 1.75;
 }
 
-.og-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin: 0;
-  padding: 12px 13px 12px 28px;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: var(--paper-soft);
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.8;
-}
-
-.og-steps li {
-  padding-left: 1px;
-}
-
-.og-steps li::marker {
-  color: #718633;
-  font-weight: 750;
-}
-
-.og-steps strong {
-  color: var(--ink-soft);
-  font-weight: 700;
-}
-
-.og-status-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--paper-soft);
-}
-
-.og-status-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: #73a13f;
-  box-shadow: 0 0 0 4px rgba(115, 161, 63, 0.13);
-}
-
-.og-status-card > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.og-status-card .eyebrow {
-  margin-bottom: 2px;
-  font-size: 9px;
-}
-
-.og-status-card h3 {
-  font-size: 17px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.4;
-}
-
-.og-status-card p:not(.eyebrow) {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.og-status-card small {
-  display: block;
-  margin-top: 3px;
-  color: var(--muted-light);
-  font-size: 10px;
-}
-
-.og-scope-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 0 3px;
-  color: var(--muted);
-  font-size: 10.5px;
-}
-
-.og-scope-row strong {
-  color: var(--ink-soft);
-  font-weight: 650;
-  text-align: right;
-}
-
-.og-sync-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 11px 12px;
-  border-radius: 14px;
-  background: var(--lime-muted);
-  color: #566929;
-  font-size: 11px;
-  line-height: 1.75;
-}
-
-.og-sync-note svg {
-  flex: none;
-  margin-top: 3px;
-}
-
-.og-connected-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 9px;
-}
-
-.og-preview-user {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.og-preview-user > div {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.og-preview-user strong {
-  font-size: 14px;
-  font-weight: 750;
-}
-
-.og-preview-user span:not(.readonly-pill) {
-  color: var(--muted);
-  font-size: 10px;
-  overflow-wrap: anywhere;
-}
-
-.og-count-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.og-count-grid div {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 11px 10px;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: var(--paper-soft);
-}
-
-.og-count-grid strong {
-  font-size: 23px;
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  line-height: 1.1;
-}
-
-.og-count-grid span {
-  color: var(--muted);
-  font-size: 9.5px;
-  font-weight: 600;
-}
-
-.og-empty {
-  padding: 17px !important;
-  border-radius: 18px !important;
-  background: var(--paper-soft) !important;
-  box-shadow: none !important;
-}
-
-.og-empty h3 {
-  margin: 4px 0 6px;
-  font-size: 15px;
-  font-weight: 750;
-}
-
-.og-empty p:not(.eyebrow) {
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.75;
-}
-
-.og-unit-note {
-  padding: 8px 10px;
-  border-radius: 11px;
-  background: #f6ecdd;
-  color: #8a6035;
-  font-size: 10.5px;
-  line-height: 1.65;
-}
-
-.og-options {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.check-option {
+.check-option{
   position: relative;
   display: flex;
   align-items: flex-start;
@@ -1000,13 +782,13 @@
   cursor: pointer;
 }
 
-.check-option input {
+.check-option input{
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
 
-.fake-check {
+.fake-check{
   flex: none;
   display: grid;
   place-items: center;
@@ -1020,60 +802,39 @@
   transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
-.check-option input:checked + .fake-check {
+.check-option input:checked + .fake-check{
   border-color: var(--ink);
   background: var(--ink);
   color: var(--lime);
 }
 
-.check-option input:focus-visible + .fake-check {
+.check-option input:focus-visible + .fake-check{
   outline: 3px solid rgba(64, 120, 214, 0.5);
   outline-offset: 2px;
 }
 
-.check-option > span:last-child {
+.check-option > span:last-child{
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
-.check-option strong {
+.check-option strong{
   font-size: 12px;
   font-weight: 700;
   line-height: 1.45;
 }
 
-.check-option small {
+.check-option small{
   color: var(--muted);
   font-size: 10px;
   line-height: 1.65;
 }
 
-.check-option.is-disabled {
+.check-option.is-disabled{
   cursor: not-allowed;
   opacity: 0.45;
-}
-
-.og-cycle-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 10px 11px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 14px;
-}
-
-.og-cycle-preview > span {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 650;
-}
-
-.og-cycle-preview > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
 }
 
 /* ---------- DeepSeek sheet ---------- */

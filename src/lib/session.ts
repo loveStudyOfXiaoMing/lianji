@@ -11,7 +11,7 @@ export function createSessionFromRoutine(
   routine: Routine,
   date: string,
   now: number = Date.now(),
-  options: { source?: 'local' | 'opengym'; id?: string } = {},
+  options: { id?: string } = {},
 ): Session {
   const exercises: ExerciseLog[] = routine.exercises.map((exercise) => ({
     id: uid('ex'),
@@ -36,7 +36,6 @@ export function createSessionFromRoutine(
     area: routine.area,
     exercises,
     note: '',
-    source: options.source ?? 'local',
     createdAt: now,
     updatedAt: now,
     completedAt: null,
@@ -59,7 +58,6 @@ export function createFreestyleSession(date: string, now: number = Date.now()): 
         sets: [{ id: uid('set'), weight: null, reps: null, done: false }],
       },
     ],
-    source: 'local',
     createdAt: now,
     updatedAt: now,
     completedAt: null,

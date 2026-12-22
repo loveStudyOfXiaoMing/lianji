@@ -93,8 +93,6 @@ function normalizeSession(raw: unknown): Session | null {
     area: (typeof item.area === 'string' ? item.area : 'mixed') as Session['area'],
     exercises,
     note: stringOr(item.note) || undefined,
-    source: item.source === 'opengym' ? 'opengym' : 'local',
-    externalId: stringOr(item.externalId) || undefined,
     startedAt: numberOrNull(item.startedAt) ?? undefined,
     completedAt: numberOrNull(item.completedAt) ?? undefined,
     createdAt: numberOrNull(item.createdAt) ?? Date.now(),
@@ -112,7 +110,6 @@ export function hydrateState(raw: unknown): AppState | null {
   const base = createInitialState();
   const settings = object(root.settings);
   const deepseek = object(settings.deepseek);
-  const openGym = object(settings.openGym);
   const appSettings: AppSettings = {
     name: stringOr(settings.name),
     goalWeight: numberOrNull(settings.goalWeight),
@@ -121,13 +118,6 @@ export function hydrateState(raw: unknown): AppState | null {
       apiKey: stringOr(deepseek.apiKey),
       model: stringOr(deepseek.model, 'deepseek-chat'),
       baseUrl: stringOr(deepseek.baseUrl, DEEPSEEK_BASE_URL),
-    },
-    openGym: {
-      baseUrl: stringOr(openGym.baseUrl, 'https://opengym.ch'),
-      token: stringOr(openGym.token),
-      userName: stringOr(openGym.userName) || undefined,
-      scopes: object(openGym.scopes) as Record<string, string>,
-      lastSyncAt: numberOrNull(openGym.lastSyncAt) ?? undefined,
     },
   };
   const routines = (root.routines as unknown[])
@@ -172,8 +162,6 @@ export function hydrateState(raw: unknown): AppState | null {
       date: item.date,
       weight: item.weight,
       note: stringOr(item.note) || undefined,
-      source: item.source === 'opengym' ? 'opengym' : 'local',
-      externalId: stringOr(item.externalId) || undefined,
       createdAt: numberOrNull(item.createdAt) ?? Date.now(),
     });
   }
@@ -194,7 +182,6 @@ export function hydrateState(raw: unknown): AppState | null {
     : [];
   return {
     version: 1,
-    onboarded: root.onboarded === true,
     settings: appSettings,
     routines,
     schedule: {
@@ -229,13 +216,21 @@ export function saveState(state: AppState): boolean {
 }
 
 export function backupText(state: AppState): string {
+  // 备份文件会被分享、放进云盘或发到其它设备，绝不应该顺带把 API Key 写进去。
+  const safeState: AppState = {
+    ...state,
+    settings: {
+      ...state.settings,
+      deepseek: { ...state.settings.deepseek, apiKey: '' },
+    },
+  };
   return JSON.stringify(
     {
       app: '练迹',
       type: 'lianji-backup',
       version: 1,
       exportedAt: new Date().toISOString(),
-      state,
+      state: safeState,
     },
     null,
     2,

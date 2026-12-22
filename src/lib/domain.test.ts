@@ -48,7 +48,6 @@ function makeSession(date: string, overrides: Partial<Session> = {}): Session {
     routineId: SEED_ROUTINE_IDS.chest,
     name: '胸日 · 推力',
     area: 'chest',
-    source: 'local',
     createdAt: ts,
     updatedAt: ts,
     completedAt: ts,
@@ -193,10 +192,10 @@ describe('统计与趋势', () => {
   it('体重序列按日期排序并计算滑动均线', () => {
     const state = baseState();
     state.weighIns = [
-      { id: 'w4', date: '2026-12-04', weight: 71, source: 'local', createdAt: 4 },
-      { id: 'w1', date: '2026-12-01', weight: 74, source: 'local', createdAt: 1 },
-      { id: 'w3', date: '2026-12-03', weight: 72, source: 'local', createdAt: 3 },
-      { id: 'w2', date: '2026-12-02', weight: 73, source: 'local', createdAt: 2 },
+      { id: 'w4', date: '2026-12-04', weight: 71, createdAt: 4 },
+      { id: 'w1', date: '2026-12-01', weight: 74, createdAt: 1 },
+      { id: 'w3', date: '2026-12-03', weight: 72, createdAt: 3 },
+      { id: 'w2', date: '2026-12-02', weight: 73, createdAt: 2 },
     ];
     const points = weightSeries(state.weighIns, 30, '2026-12-22');
     expect(points.map((point) => point.date)).toEqual([
@@ -253,15 +252,14 @@ describe('统计与趋势', () => {
     const state = baseState();
     state.settings.name = '私密昵称';
     state.settings.deepseek.apiKey = 'sk-secret-value';
-    state.settings.openGym.token = 'ogt-secret-value';
     state.routines[0].note = '只属于自己的训练提示';
     state.sessions = [
       makeSession('2026-12-22', { note: '今天状态很差，这是私密备注' }),
       makeSession('2026-12-18'),
     ];
     state.weighIns = [
-      { id: 'w1', date: '2026-12-01', weight: 74, source: 'local', createdAt: 1, note: '晨起空腹私密备注' },
-      { id: 'w2', date: '2026-12-22', weight: 72.5, source: 'local', createdAt: 2 },
+      { id: 'w1', date: '2026-12-01', weight: 74, createdAt: 1, note: '晨起空腹私密备注' },
+      { id: 'w2', date: '2026-12-22', weight: 72.5, createdAt: 2 },
     ];
     const summary = buildDeepSeekSummary(state, '2026-12-22', 28);
     expect(summary).toContain('2026-11-25 至 2026-12-22');
@@ -271,14 +269,12 @@ describe('统计与趋势', () => {
     expect(summary).not.toContain('私密备注');
     expect(summary).not.toContain('只属于自己的训练提示');
     expect(summary).not.toContain('sk-secret-value');
-    expect(summary).not.toContain('ogt-secret-value');
   });
 });
 
 describe('本地存档与备份', () => {
   it('导出再导入后保留核心数据', () => {
     let state = baseState();
-    state.onboarded = true;
     state.settings.name = '小明';
     state = upsertWeighIn(state, '2026-12-22', 72.5, '');
     state.sessions = [makeSession('2026-12-22')];
@@ -297,6 +293,19 @@ describe('本地存档与备份', () => {
     expect(hydrateState({})).toBeNull();
     expect(hydrateState({ routines: [], sessions: [] })).toBeNull();
     expect(parseBackup(JSON.stringify({ routines: [], sessions: [] }))).toBeNull();
+  });
+
+  it('导出的备份会去掉 DeepSeek API Key，恢复后需要重新填写', () => {
+    const state = baseState();
+    state.settings.deepseek.apiKey = 'sk-should-not-be-exported';
+    const text = backupText(state);
+    expect(text).not.toContain('sk-should-not-be-exported');
+    const restored = parseBackup(text);
+    expect(restored).not.toBeNull();
+    expect(restored?.settings.deepseek.apiKey).toBe('');
+    expect(restored?.settings.deepseek.model).toBe('deepseek-chat');
+    // 原状态中的 Key 不受导出函数影响
+    expect(state.settings.deepseek.apiKey).toBe('sk-should-not-be-exported');
   });
 
   it('缺少新字段的旧存档会补默认值', () => {

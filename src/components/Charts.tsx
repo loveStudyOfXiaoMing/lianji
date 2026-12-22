@@ -1,8 +1,7 @@
 import { useId } from 'react';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
-import type { AreaSlice, LiftBest, WeeklyBucket, WeightPoint } from '../lib/stats';
+import type { WeightPoint } from '../lib/stats';
 import { numericShortDate, parseISO, shortDate } from '../lib/date';
-import { areaStyle } from '../constants';
 
 function smoothLine(points: Array<[number, number]>): string {
   if (!points.length) return '';
@@ -135,78 +134,5 @@ export function WeightDelta({ delta }: { delta: number | null }) {
       {down ? <ArrowDownRight size={14} /> : <ArrowUpRight size={14} />}
       {down ? '' : '+'}{delta.toFixed(1)} kg
     </span>
-  );
-}
-
-export function WeeklyBars({
-  buckets,
-  metric,
-}: {
-  buckets: WeeklyBucket[];
-  metric: 'sets' | 'volume';
-}) {
-  const values = buckets.map((bucket) => bucket[metric]);
-  const max = Math.max(1, ...values);
-  return (
-    <div className="weekly-bars" role="img" aria-label={`近 ${buckets.length} 周每周${metric === 'sets' ? '完成组数' : '训练容量'}`}>
-      {buckets.map((bucket, index) => {
-        const value = values[index];
-        const height = value > 0 ? Math.max(6, Math.round((value / max) * 100)) : 2;
-        return (
-          <div className={`bar-col ${index === buckets.length - 1 ? 'is-current' : ''}`} key={bucket.weekStart} title={`${bucket.weekStart} 周：${value}${metric === 'sets' ? ' 组' : ' kg'}`}>
-            <span className="bar-value">{value > 0 ? (metric === 'volume' && value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value) : '·'}</span>
-            <div className="bar-track">
-              <span className="bar-fill" style={{ height: `${height}%` }} />
-            </div>
-            <span className="bar-label">{bucket.label}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-export function MuscleBars({ slices }: { slices: AreaSlice[] }) {
-  if (!slices.length) {
-    return <p className="section-empty-copy">完成几组训练后，这里会显示你的肌群训练分布。</p>;
-  }
-  const total = slices.reduce((sum, slice) => sum + slice.sets, 0) || 1;
-  return (
-    <div className="muscle-bars">
-      {slices.map((slice) => (
-        <div className="muscle-row" key={slice.area}>
-          <span className="muscle-name"><i style={{ background: slice.color }} />{slice.label}</span>
-          <div className="muscle-track"><span style={{ width: `${(slice.sets / total) * 100}%`, background: slice.color }} /></div>
-          <span className="muscle-value">{slice.sets}<small>组</small></span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function LiftList({ lifts }: { lifts: LiftBest[] }) {
-  if (!lifts.length) {
-    return <p className="section-empty-copy">记录带重量的正式组后，会在这里估算你的力量进步。</p>;
-  }
-  return (
-    <div className="lift-list">
-      {lifts.map((lift, index) => {
-        const style = areaStyle(lift.area);
-        return (
-          <div className="lift-row" key={`${lift.name}-${index}`}>
-            <span className="lift-index">{String(index + 1).padStart(2, '0')}</span>
-            <span className="lift-chip" style={{ background: style.soft, color: style.ink }}>{style.short}</span>
-            <div className="lift-main">
-              <strong>{lift.name}</strong>
-              <small>{lift.weight} kg × {lift.reps} · {shortDate(lift.date)}</small>
-            </div>
-            <div className="lift-number">
-              <strong>{lift.e1rm}</strong>
-              <small>估算 1RM</small>
-            </div>
-          </div>
-        );
-      })}
-    </div>
   );
 }

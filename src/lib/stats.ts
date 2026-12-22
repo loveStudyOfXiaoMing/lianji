@@ -319,7 +319,7 @@ export function trainingTotals(sessions: Session[], from: string, to: string): T
 /** 未完成但已有进度的本地草稿也会进入“最近记录”，以便用户接着练。 */
 export function recentLocalSession(state: AppState, date: string): Session | undefined {
   return state.sessions.find(
-    (session) => session.date === date && session.source === 'local' && hasDoneSets(session),
+    (session) => session.date === date && hasDoneSets(session),
   );
 }
 

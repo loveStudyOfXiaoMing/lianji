@@ -1,9 +1,9 @@
 {
   "name": "lianji-fit",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
-  "description": "练迹 · 本地优先的 iPhone 力量训练记录 PWA，支持周期请假顺延、OpenGym 只读同步与 DeepSeek 复盘。",
+  "description": "练迹 · 本地优先的 iPhone 力量训练记录 PWA，支持周期请假顺延、逐组引导训练、休息提醒、1,324 个动作中文步骤与 DeepSeek 复盘。",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",

@@ -10,7 +10,7 @@ import { hasDoneSets } from './session';
 
 export function withoutEmptyLocalDrafts(state: AppState, date: string): AppState {
   const sessions = state.sessions.filter(
-    (session) => !(session.source === 'local' && session.date === date && !hasDoneSets(session)),
+    (session) => !(session.date === date && !hasDoneSets(session)),
   );
   return sessions.length === state.sessions.length ? state : { ...state, sessions };
 }
@@ -72,7 +72,7 @@ export function applyNewCycle(
   effectiveDate: string,
 ): AppState {
   const sessions = state.sessions.filter(
-    (session) => !(session.source === 'local' && !hasDoneSets(session) && session.date >= effectiveDate),
+    (session) => !(!hasDoneSets(session) && session.date >= effectiveDate),
   );
   return {
     ...state,
@@ -89,8 +89,7 @@ export function deleteRoutine(state: AppState, routineId: string, now: number = 
     Object.entries(state.schedule.dayChoices).filter(([, choice]) => choice !== routineId),
   );
   const sessions = state.sessions.filter(
-    (session) =>
-      !(session.source === 'local' && session.routineId === routineId && !hasDoneSets(session)),
+    (session) => !(session.routineId === routineId && !hasDoneSets(session)),
   );
   return {
     ...state,
@@ -115,8 +114,6 @@ export function upsertWeighIn(
       ...existing,
       weight,
       note: trimmed || undefined,
-      source: 'local',
-      externalId: undefined,
       createdAt: existing.createdAt || now,
     };
     return {
@@ -129,7 +126,6 @@ export function upsertWeighIn(
     date,
     weight,
     note: trimmed || undefined,
-    source: 'local',
     createdAt: now,
   };
   return { ...state, weighIns: [...state.weighIns, entry] };

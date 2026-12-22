@@ -93,7 +93,6 @@ export function createInitialState(now: Date = new Date()): AppState {
   const timestamp = now.getTime();
   return {
     version: 1,
-    onboarded: false,
     settings: {
       name: '',
       goalWeight: null,
@@ -102,10 +101,6 @@ export function createInitialState(now: Date = new Date()): AppState {
         apiKey: '',
         model: 'deepseek-chat',
         baseUrl: DEEPSEEK_BASE_URL,
-      },
-      openGym: {
-        baseUrl: 'https://opengym.ch',
-        token: '',
       },
     },
     routines: makeDefaultRoutines(timestamp),
@@ -124,6 +119,15 @@ export function createInitialState(now: Date = new Date()): AppState {
 export function clearLocalState(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 忽略无痕模式等环境下的存储错误
+  }
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
+      const key = sessionStorage.key(index);
+      if (key?.startsWith('lianji.workout-run.')) sessionStorage.removeItem(key);
+    }
   } catch {
     // 忽略无痕模式等环境下的存储错误
   }

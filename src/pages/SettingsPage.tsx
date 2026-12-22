@@ -7,13 +7,9 @@ import {
   BookOpen,
   CalendarDays,
   ChevronRight,
-  CloudDownload,
   Download,
   Dumbbell,
-  FileJson,
-  KeyRound,
   Plus,
-  RotateCcw,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -28,7 +24,6 @@ import { backupText, parseBackup } from '../lib/storage';
 import { doneSetCount, hasDoneSets, isSessionComplete } from '../lib/session';
 import {
   shortDate,
-  timeAgo,
   todayISO,
 } from '../lib/date';
 import { useFitness } from '../store';
@@ -36,7 +31,6 @@ import type { AppState } from '../types';
 import { ConfirmSheet, Sheet } from '../components/Sheet';
 import { CycleEditorSheet } from '../components/CycleEditorSheet';
 import { DeepSeekSheet } from '../components/DeepSeekSheet';
-import { OpenGymSheet } from '../components/OpenGymSheet';
 import { ProfileSheet } from '../components/ProfileSheet';
 
 interface SettingsPageProps {
@@ -60,7 +54,6 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [cycleOpen, setCycleOpen] = useState(false);
   const [routineListOpen, setRoutineListOpen] = useState(false);
-  const [openGymOpen, setOpenGymOpen] = useState(false);
   const [deepSeekOpen, setDeepSeekOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [pendingImport, setPendingImport] = useState<AppState | null>(null);
@@ -73,7 +66,6 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
   const totalSets = state.sessions.reduce((sum, session) => sum + doneSetCount(session), 0);
   const totalCompleted = state.sessions.filter(isSessionComplete).length;
   const initial = (state.settings.name.trim() || '练').slice(0, 1);
-  const openGymConnected = !!state.settings.openGym.token;
   const deepSeekConfigured = !!state.settings.deepseek.apiKey.trim();
   const deepSeekModelLabel =
     DEEPSEEK_MODELS.find((entry) => entry.id === state.settings.deepseek.model)?.name.split(' · ')[0] ??
@@ -128,7 +120,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
 
   const confirmImport = () => {
     if (!pendingImport) return;
-    setState({ ...pendingImport, onboarded: true });
+    setState(pendingImport);
     notify('备份已恢复，欢迎回来', 'success');
     setPendingImport(null);
   };
@@ -210,27 +202,11 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
           <section className="card settings-block">
             <div className="section-heading">
               <div>
-                <p className="eyebrow">CONNECTIONS</p>
-                <h2>连接与智能</h2>
+                <p className="eyebrow">INTELLIGENCE</p>
+                <h2>智能辅助</h2>
               </div>
             </div>
             <div className="integration-grid">
-              <button type="button" className="integration-card" onClick={() => setOpenGymOpen(true)}>
-                <span className="integration-logo og-logo-soft"><CloudDownload size={23} /></span>
-                <span className="integration-copy">
-                  <span className="integration-title-row">
-                    <strong>OpenGym</strong>
-                    <i className={`status-dot ${openGymConnected ? 'is-on' : ''}`} />
-                  </span>
-                  <small>
-                    {openGymConnected
-                      ? `${state.settings.openGym.userName || '已连接'} · ${state.settings.openGym.lastSyncAt ? timeAgo(state.settings.openGym.lastSyncAt) + '同步' : '尚未同步'}`
-                      : '只读同步训练、体重、模板与周期'}
-                  </small>
-                  <span className="integration-tag">只读 · 不写回</span>
-                </span>
-                <ChevronRight size={18} />
-              </button>
               <button type="button" className="integration-card" onClick={() => setDeepSeekOpen(true)}>
                 <span className="integration-logo ds-logo-soft"><Sparkles size={23} /></span>
                 <span className="integration-copy">
@@ -284,7 +260,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
             {importError && <div className="form-error-box" role="alert">{importError}</div>}
             <div className="data-privacy-points">
               <span><ShieldCheck size={15} />无账号、无统计脚本、无广告</span>
-              <span><ShieldCheck size={15} />OpenGym 只读 Token 与 DeepSeek Key 只存在这台设备</span>
+              <span><ShieldCheck size={15} />DeepSeek API Key 只存在这台设备</span>
               <span><ShieldCheck size={15} />DeepSeek 只接收聚合训练摘要，不在后台自动调用</span>
             </div>
             <button type="button" className="danger-text-btn" onClick={() => setClearOpen(true)}>
@@ -330,7 +306,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
               <li><strong>换模板只改一天：</strong>周期保持不变，适合今天器械被占或状态想换个练法。</li>
               <li><strong>勾选即保存：</strong>每改一次重量、次数或完成状态都会自动保存到本机；全组完成时会记录完成时间。</li>
               <li><strong>组间计时：</strong>完成一组后自动开始休息计时；锁屏回来会按真实时间继续，不会把休息“暂停”。</li>
-              <li><strong>OpenGym 是只读镜像：</strong>同步时不会向 OpenGym 写数据；同一天已有本机训练时会跳过重复的 OpenGym 记录。</li>
+              <li><strong>动作怎么练：</strong>训练时点动作名，可查看这个动作的中文步骤、器械和目标肌群。</li>
             </ul>
           </section>
 
@@ -343,7 +319,6 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
 
       <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
       <CycleEditorSheet open={cycleOpen} onClose={() => setCycleOpen(false)} today={today} />
-      <OpenGymSheet open={openGymOpen} onClose={() => setOpenGymOpen(false)} />
       <DeepSeekSheet open={deepSeekOpen} onClose={() => setDeepSeekOpen(false)} />
 
       <Sheet
@@ -416,7 +391,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
               <span><strong>{pendingImport.routines.length}</strong> 个模板</span>
               <span><strong>{pendingImport.aiReports.length}</strong> 份复盘</span>
             </div>
-            <p className="confirm-note">包含连接配置和本机保存的 API Key / Token（若备份里有）。请妥善保管备份文件。</p>
+            <p className="confirm-note">备份不包含 DeepSeek API Key；恢复后需要重新填写。</p>
           </>
         )}
       </ConfirmSheet>
@@ -430,7 +405,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
         danger
         onConfirm={resetEverything}
       >
-        <p>训练记录、体重、模板、周期、OpenGym Token 和 DeepSeek API Key 都会被清除，且无法找回。</p>
+        <p>训练记录、体重、模板、周期和 DeepSeek API Key 都会被清除，且无法找回。</p>
         <p className="confirm-note">如果还想保留它们，请先关闭这个窗口并导出备份。</p>
       </ConfirmSheet>
     </div>

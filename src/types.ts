@@ -83,8 +83,6 @@ export interface Session {
   area: AreaOrMixed;
   exercises: ExerciseLog[];
   note?: string;
-  source: 'local' | 'opengym';
-  externalId?: string;
   startedAt?: number;
   completedAt?: number | null;
   createdAt: number;
@@ -96,8 +94,6 @@ export interface WeighIn {
   date: string;
   weight: number;
   note?: string;
-  source: 'local' | 'opengym';
-  externalId?: string;
   createdAt: number;
 }
 
@@ -115,25 +111,15 @@ export interface DeepSeekSettings {
   baseUrl: string;
 }
 
-export interface OpenGymSettings {
-  baseUrl: string;
-  token: string;
-  userName?: string;
-  scopes?: Record<string, string>;
-  lastSyncAt?: number;
-}
-
 export interface AppSettings {
   name: string;
   goalWeight: number | null;
   restSec: number;
   deepseek: DeepSeekSettings;
-  openGym: OpenGymSettings;
 }
 
 export interface AppState {
   version: 1;
-  onboarded: boolean;
   settings: AppSettings;
   routines: Routine[];
   schedule: CycleSchedule;

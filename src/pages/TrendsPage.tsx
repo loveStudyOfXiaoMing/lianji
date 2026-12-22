@@ -17,37 +17,20 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { areaStyle, DEEPSEEK_MODELS } from '../constants';
+import { DEEPSEEK_MODELS } from '../constants';
 import { addAiReport, deleteAiReport } from '../lib/actions';
-import {
-  addDays,
-  shortDate,
-  timeAgo,
-  todayISO,
-} from '../lib/date';
+import { shortDate, timeAgo, todayISO } from '../lib/date';
 import { requestTrainingReview } from '../lib/deepseek';
 import {
-  areaDistribution,
   latestWeighIn,
   sortedWeighIns,
-  topLifts,
-  trainingTotals,
-  weeklyBuckets,
   weightGoalText,
   weightRangeStats,
   weightSeries,
 } from '../lib/stats';
-import { sessionVolumeLabel } from '../lib/session';
 import { useFitness } from '../store';
-import {
-  LiftList,
-  MuscleBars,
-  WeeklyBars,
-  WeightChart,
-  WeightDelta,
-} from '../components/Charts';
+import { WeightChart, WeightDelta } from '../components/Charts';
 import { MarkdownLite } from '../components/MarkdownLite';
-import { TrainingHeatmap } from '../components/TrainingHeatmap';
 import { WeightSheet } from '../components/WeightSheet';
 
 interface TrendsPageProps {
@@ -61,7 +44,6 @@ function modelLabel(model: string): string {
 
 export function TrendsPage({ today, navigate }: TrendsPageProps) {
   const { state, setState, notify } = useFitness();
-  const [metric, setMetric] = useState<'sets' | 'volume'>('sets');
   const [weightRange, setWeightRange] = useState<30 | 90 | 0>(90);
   const [weightOpen, setWeightOpen] = useState(false);
   const [weightDate, setWeightDate] = useState(today);
@@ -78,16 +60,6 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
     [],
   );
 
-  const totals = useMemo(
-    () => trainingTotals(state.sessions, addDays(today, -27), today),
-    [state.sessions, today],
-  );
-  const buckets = useMemo(() => weeklyBuckets(state.sessions, today, 8), [state.sessions, today]);
-  const slices = useMemo(
-    () => areaDistribution(state.sessions, addDays(today, -27), today),
-    [state.sessions, today],
-  );
-  const lifts = useMemo(() => topLifts(state.sessions, addDays(today, -89), today, 4), [state.sessions, today]);
   const weightPoints = useMemo(
     () => weightSeries(state.weighIns, weightRange === 0 ? 3650 : weightRange, today),
     [state.weighIns, weightRange, today],
@@ -164,59 +136,10 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
   return (
     <div className="page trends-page">
       <header className="page-intro">
-        <p className="eyebrow">PROGRESS · 看见每一分进步</p>
-        <h1>稳定，比一次练狠更重要。</h1>
-        <p className="page-sub">这里只展示已完成的组；体重看趋势，不被单日起伏牵着走。</p>
+        <p className="eyebrow">BODY & REVIEW</p>
+        <h1>把变化，慢慢记下来。</h1>
+        <p className="page-sub">记录体重，也可以让 DeepSeek 帮你复盘最近这段时间的训练。</p>
       </header>
-
-      <section className="trends-hero">
-        <span className="trends-hero-ghost" aria-hidden="true">28D</span>
-        <div className="trends-hero-copy">
-          <p className="eyebrow">LAST 28 DAYS</p>
-          <h2>{totals.trainingDays > 0 ? '训练，正在留下形状。' : '从第一组开始。'}</h2>
-          <p>
-            {totals.trainingDays > 0
-              ? `你完成了 ${totals.completedSessions} 次完整训练${totals.trainingDays > totals.completedSessions ? `，还有 ${totals.trainingDays - totals.completedSessions} 天留有未完成记录` : ''}。`
-              : '完成一组并勾选，它就会成为这里的第一笔数据。'}
-          </p>
-        </div>
-        <div className="trends-hero-stats">
-          <div><strong>{totals.trainingDays}</strong><span>训练日</span></div>
-          <div><strong>{totals.sets}</strong><span>完成组数</span></div>
-          <div><strong>{sessionVolumeLabel(totals.volume).replace(' kg', '')}</strong><span>总容量</span></div>
-        </div>
-      </section>
-
-      <div className="trends-top-grid">
-        <section className="card heatmap-card">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">CONSISTENCY</p>
-              <h2>最近 12 周</h2>
-            </div>
-            <span className="count-pill">按完成组数</span>
-          </div>
-          <TrainingHeatmap state={state} today={today} />
-          <p className="card-footnote">颜色区分训练部位，颜色越深表示当天完成的组数越多。空白只代表还没有记录。</p>
-        </section>
-
-        <section className="card weekly-card">
-          <div className="section-heading weekly-head">
-            <div>
-              <p className="eyebrow">LOAD</p>
-              <h2>八周训练量</h2>
-            </div>
-            <div className="segmented" role="group" aria-label="切换训练量指标">
-              <button type="button" className={metric === 'sets' ? 'is-active' : ''} onClick={() => setMetric('sets')}>组数</button>
-              <button type="button" className={metric === 'volume' ? 'is-active' : ''} onClick={() => setMetric('volume')}>容量</button>
-            </div>
-          </div>
-          <WeeklyBars buckets={buckets} metric={metric} />
-          <p className="card-footnote">
-            {metric === 'sets' ? '按每周一至周日统计已完成组数。' : '容量 = Σ(重量 × 次数)，自重动作不进入容量。'}
-          </p>
-        </section>
-      </div>
 
       <section className="card weight-panel">
         <div className="section-heading weight-head">
@@ -246,7 +169,7 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
               {latest ? (
                 <>
                   <strong>{latest.weight}<small> kg</small></strong>
-                  <p>{shortDate(latest.date)} · {latest.source === 'opengym' ? 'OpenGym 同步' : '本机记录'}</p>
+                  <p>{shortDate(latest.date)} · 本机记录</p>
                 </>
               ) : (
                 <>
@@ -274,7 +197,7 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
                     key={entry.id}
                     onClick={() => openWeight(entry.date)}
                   >
-                    <span>{shortDate(entry.date)}{entry.source === 'opengym' ? ' · OG' : ''}</span>
+                    <span>{shortDate(entry.date)}</span>
                     <strong>{entry.weight} kg</strong>
                     <ArrowRight size={14} />
                   </button>
@@ -284,37 +207,6 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
           </div>
         </div>
       </section>
-
-      <div className="trends-two-grid">
-        <section className="card muscle-card">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">BALANCE</p>
-              <h2>近 28 天肌群分布</h2>
-            </div>
-            <span className="count-pill">{totals.sets} 组</span>
-          </div>
-          <MuscleBars slices={slices} />
-          {slices.length > 0 && (
-            <p className="card-footnote">
-              {slices[0].percent >= 0.55
-                ? `${slices[0].label}占比最高，留意其它部位是否排得够。`
-                : '目前各部位分配比较均衡，继续保持。'}
-              按完成组数统计。
-            </p>
-          )}
-        </section>
-        <section className="card lifts-card">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">STRENGTH</p>
-              <h2>力量估算 · 近 90 天</h2>
-            </div>
-          </div>
-          <LiftList lifts={lifts} />
-          <p className="card-footnote">1RM 为 Epley 公式估算（重量 × (1 + 次数 ÷ 30)），只适合观察趋势，不是真实极限测试。</p>
-        </section>
-      </div>
 
       <section className="ai-coach-card" id="ai-review">
         <div className="ai-coach-glow" aria-hidden="true" />
@@ -362,7 +254,7 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
         </div>
         <p className="ai-privacy-note">
           {configured
-            ? `已配置 ${modelLabel(state.settings.deepseek.model)} · 只会发送最近 ${aiRange} 天的聚合训练数字、体重与力量估算，不含昵称、备注、OpenGym Token 或 API Key。`
+            ? `已配置 ${modelLabel(state.settings.deepseek.model)} · 只会发送最近 ${aiRange} 天的聚合训练数字与体重变化，不含昵称、备注或 API Key。`
             : '只需要你自己的 DeepSeek API Key，密钥只保存在这台设备，不会进入代码仓库。'}
         </p>
 

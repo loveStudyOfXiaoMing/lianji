@@ -1,36 +1,63 @@
 # 练迹 · 把每一次发力，都算数
 
-给 iPhone 用的本地优先力量训练记录 PWA。**胸 → 背 → 肩 → 腿 → 休** 按自己的周期走；临时有事请个假，后面的安排自动顺延；每一组都能单独勾选、改重量和次数。
+给 iPhone 用的本地优先力量训练记录 PWA。**胸 → 背 → 肩 → 腿 → 休** 按自己的周期走；临时有事请个假，后面的安排自动顺延；点击开始训练后，跟着第一组、休息倒计时和下一组提醒一路练完。
 
 **在线使用：** <https://lovestudyofxiaoming.github.io/lianji/>
 
 <p align="center">
-  <img src="./docs/screenshots/today.png" width="31%" alt="今日训练：周期、完成进度与逐组记录" />
-  <img src="./docs/screenshots/calendar.png" width="31%" alt="日历：按部位显示安排、请假与完成状态" />
-  <img src="./docs/screenshots/trends.png" width="31%" alt="趋势：训练热力、体重曲线与肌群分布" />
+  <img src="./docs/screenshots/today.png" width="24%" alt="今日训练：周期、进度与逐组记录" />
+  <img src="./docs/screenshots/workout.png" width="24%" alt="开始训练：当前动作、组数与开始本组" />
+  <img src="./docs/screenshots/guide.png" width="24%" alt="动作说明：中文步骤、目标肌群和器械" />
+  <img src="./docs/screenshots/trends.png" width="24%" alt="趋势：体重曲线与 DeepSeek 复盘" />
 </p>
 
-> 截图里的名字、体重和训练量为界面演示数据；首次打开是干净的本机数据。
+> 截图里的名字、体重和训练数字是界面演示数据；首次打开是干净的本机数据。
 
-## 它解决什么
+## 这一版做了什么
 
-- **周期排期，而不是死背“今天该练什么”**：默认 5 天一轮，可在设置里增删、排序训练日和休息日，可重复同一模板，也可连续排多个休息日。
-- **请假自动顺延**：请假日不消耗周期位置，从那天起后面的训练和休息日整体晚一天；取消请假自动恢复。历史记录不受影响。
-- **单日换课不加乱周期**：今天器械被占、想换个练法，直接把当天换成另一个模板；它只影响这一天。
-- **逐组打卡**：每个动作有目标组数、次数区间和参考重量；每一组都能改重量、改次数、勾选完成；也可以临时加减组、添加动作/自定义动作。
-- **组间计时**：完成一组自动开始休息倒计时，可加 30 秒或跳过；锁屏后回来按真实时间继续，不会给休息“续命”。
-- **体重与趋势**：按日记录体重（同日复称会覆盖），有 7 次移动均线、目标参考线、30 天变化；另有 12 周热力图、八周训练量、近 28 天肌群分布和 Epley 1RM 估算。
-- **OpenGym 只读同步**：用 OpenGym 的 API Token 读入训练记录、体重、模板，以及 `rotation.sequence` / `queue.ids` 周期；写入前先预览，重复同步不重复叠加。
-- **DeepSeek 训练复盘**：用自己的 API Key，按 7 / 28 / 90 天生成“做得好的 / 需要留意 / 下周这样做”的复盘；只发送聚合训练数字，不自动调用、不后台上传。
+- **打开直接进今天**：没有欢迎页或引导步骤，首次打开就是今日训练。
+- **开始训练引导**：点「开始训练 / 继续训练」进入专门的全屏训练页。页面只盯住当前动作的当前组：填好重量和次数 → 点「开始本组」→ 这一组练完点「结束本组」→ 自动进入休息倒计时。
+- **休息结束提醒下一组**：倒计时归零时响一声提示音、轻震（支持的设备），页面顶部出现「休息结束，开始下一组」提示，并显示下一组是哪个动作第几组。也可以「加 30 秒」或「跳过休息」。
+- **进度不会丢**：每完成一组就写入训练记录；正在计时的这一组、休息截止时间也会存在当前标签页的 `sessionStorage`，刷新或从后台切回来接着倒计时，不会重新计时。完整练完会看到完成页和本次训练用时。
+- **逐组记录**：每个动作有目标组数、次数区间和参考重量；每一组可以改重量、改次数、勾选完成；可以临时加减组、添加动作或自定义动作。
+- **动作库与中文步骤**：精选 45 个常用动作，也可以搜索 **1,324 个标准动作**（中文名、部位、器械、目标肌群、中文分步说明）。在今日训练或开始训练页点动作名 / 「怎么练」，就能打开动作说明。
+- **周期排期**：默认 5 天一轮，可在设置里增删、排序训练日和休息日；请假自动顺延，单日换课不影响整体周期。
+- **体重与 DeepSeek 复盘**：体重趋势有 7 次移动均线、目标参考线、30 天变化；用自己的 DeepSeek API Key 按 7 / 28 / 90 天生成训练复盘，只发送聚合训练数字，不自动调用。
 - **iPhone 主屏幕 App**：可安装的 PWA，首次打开后离线也能看计划、打卡和查看记录。
-- **数据归自己**：没有账号、追踪脚本、广告；训练和设置默认只存在当前浏览器，可导出/导入完整 JSON 备份。
+- **数据归自己**：没有账号、追踪脚本、广告；训练和设置默认只存在当前浏览器，可导出/导入 JSON 备份。导出的备份**不会包含 DeepSeek API Key**。
 
-## iPhone 安装
+## 开始训练怎么用
 
-1. 用 **Safari** 打开 <https://lovestudyofxiaoming.github.io/lianji/>。
-2. 点底部 **分享** 按钮。
-3. 选 **添加到主屏幕** → **添加**。
-4. 之后从主屏幕的全屏图标进入即可；首次加载完成后无需联网也能记录。
+1. 在今日页点「开始训练」（之前练过一半就是「继续训练」）。有安排的训练日会带入当天模板；休息日或自由训练也可以开始一场自由训练。
+2. 页面会定位到第一个还没完成的动作和组。重量、次数可以先改，点「开始本组」后计时。
+3. 这一组做完点「结束本组」，自动进入休息倒计时。倒计时结束后，页面会提醒你下一组；然后再次点「开始本组」。
+4. 所有组完成后显示「练完了，收工。」，可以回到今天或当天记录。
+5. 中途可以点左上角关闭退出，回今日页后进度还在；下次「继续训练」会从第一组未完成的地方接着来。
+
+> 休息提醒是页面内的声音 + 震动 + 可见提示，不是 iOS 系统推送。页面在后台或锁屏时不会弹出系统通知；回到页面会按真实时间校准，休息已经结束时会直接显示下一组提醒。iOS 对网页后台定时和声音有限制，所以建议练一组就回到页面。
+
+## 动作库与 exercises-dataset
+
+- 数据来源：[hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset)（固定提交 `7455efae41b330c265e7cd4b78dfa848e7ce5ebd`）。
+- 取用 **1,324 个动作**的名称、部位、器械、目标肌群、辅助肌群与 **中文分步说明**；目前 1,324 个都有中文步骤。
+- 只使用该仓库的**文字数据**（MIT）。它的 GIF 动画和缩略图属于 Gym visual，仓库页面说明媒体复用需另行获得授权；因此本项目**没有打包、外链或展示任何 GIF / 图片媒体**，也请不要把那些媒体直接搬进本项目。
+- 中文动作名来自 OpenGym 动作目录的中文词条索引（见 [NOTICE.md](./NOTICE.md)）；英文名、步骤和目标肌群来自 exercises-dataset。成品数据在 `src/data/exerciseCatalog.json`，只在第一次搜索动作或打开「怎么练」时懒加载，不影响首页启动。
+- 想重新生成动作目录（可选，需要联网）：
+
+  ```bash
+  node scripts/build-exercise-guides.mjs
+  ```
+
+  脚本会读取 `scripts/sources/exerciseNames.json` 和固定提交的 exercises-dataset，重新写出 `src/data/exerciseCatalog.json`。
+
+- 自己命名的自定义动作通常没有步骤说明；使用搜索里的标准动作就会带上说明。
+
+## 这一版移除了什么
+
+- **E1 附加分析 UI**：不再展示 12 周热力图、八周训练量柱状图、近 28 天肌群分布、力量估算 / 1RM 排行，以及今日页的连续天数、本周节奏和周统计卡片。趋势页现在只保留体重与 DeepSeek 复盘。DeepSeek 的训练摘要仍会包含部位组数、周节奏和估算 1RM 等聚合数字（见下文，可按需调整）。
+- **欢迎 / 首次引导页**：应用直接进入今日页；旧存档里的 `onboarded` 字段会被忽略。
+- **OpenGym 接入**：不再连接 OpenGym，不保存 OpenGym Token，也不调用其接口。旧本机存档里来自 OpenGym 的训练/体重记录会继续保留，并按普通本机记录处理。
+- **备份里的 API Key**：导出的 JSON 备份会主动清空 DeepSeek Key；恢复备份后需要重新填写 Key。导入前仍会提示将替换当前本机数据。
 
 ## 周期规则与边界
 
@@ -47,140 +74,80 @@
 | 12/28 | 背 | 胸 |
 
 - **休息日也占一天**。请假会把休息日一起往后推。
-- **已练过的某一天请假不会删除记录**；不过只要当天已有勾选记录，界面不再建议请假，避免误触。
+- **已练过的某一天请假不会删除记录**；只要当天已有勾选记录，界面不再建议请假，避免误触。
 - **改周期从今天重新起算**：保存时会清除今天及以后的请假、单日换课和空训练草稿；历史训练、体重、模板和 AI 复盘保留。修改前会二次确认。
 - **删除模板**：周期里用到它的位置会变成休息日，历史训练里保存的动作快照保留。
-- **周期很早以前不要往前补**：补录只针对当前周期起点之后的日期；周期起点之前的日期仍可在“日历 → 打开这天”里补录自由训练。
+- **补录范围**：补录只针对当前周期起点之后的日期；周期起点之前的日期可以在“日历 → 打开这天”里补录自由训练。
 
-## 接入 OpenGym
-
-项目按 OpenGym 官方 OpenAPI 1.4.6 的 **Scoped API tokens** 接口实现，不复制它的后端，也不要求额外部署代理。
-
-### 你需要在 OpenGym 里做什么
-
-1. 更新到支持 API tokens 的较新版本（本文按 1.4.6 接口适配）。
-2. 登录 OpenGym 网页版 → **Settings → Integrations → API tokens**。
-3. 新建一个 Token。只读同步至少给这些类别 **See（只读）**：
-   - Workouts
-   - Plans & routines
-   - Body weight
-4. 复制一次性显示的 `ogt_…` Token，在练迹里填 **服务器地址 + Token**。
-   - 官方托管：`https://opengym.ch`
-   - 自托管：填你自己的 HTTPS 地址（例如 `https://gym.example.com`）。
-   - 本机调试才接受 `http://localhost` / `http://127.0.0.1`。
-
-练迹只调用两个只读接口：
-
-- `GET /api/token/me`：确认账号和 Token 权限
-- `GET /api/token/data`：读取该 Token 可见的 state 子集
-
-### 同步时会做什么
-
-- 先读取、展示预览，再由你勾选并点 **写入本机**；关闭弹窗不会保存任何 Token。
-- 训练记录映射为只读的 `OpenGym` 来源记录：动作中文名优先用 `customEx`，否则用 OpenGym 动作目录的内置中文名映射；未收录的 id 显示为“动作 {id}”。
-- 已完成的组会写入；OpenGym 里 `done: false` 的组不导入。`exWeights` 会作为模板的参考重量。
-- 同一天已有本机已完成训练时，跳过这天的重复 OpenGym 训练；已导入的 OpenGym 记录再次同步会更新同一条，不会叠加。
-- 同一天的体重只保留一条：本机已有就跳过 OpenGym 的；已有 OpenGym 的就跳过；之后手动修改会变成“本机记录”。
-- OpenGym 账号单位是 `lb` 时，体重和重量自动换算成 `kg`。
-- 周期优先用 `rotation.sequence`（保留 `rest` 和重复模板）；没有时退回 `queue.ids`。勾选“使用 OpenGym 的周期”会**从今天重新起算**并替换本机当前周期；不勾选则保留本机周期。
-- 模板只新增，不覆盖本机已有模板（同 id 的旧导入模板保持你编辑后的版本）。
-
-### 这个接口读不到 / 目前不导入什么
-
-- Token 本身看不到了照片、头像、Coaching 对话、进行中的训练或已连接服务；
-- 练迹目前不导入 OpenGym 的 `week` 星期计划、`dayPlan` 单日覆盖、围度、备注、programmes；只导入上面列出的训练/体重/模板/rotation 或 queue 周期；
-- **不写回 OpenGym**。在练迹里的本机打卡不会同步到 OpenGym，避免两个 App 的并发写入把彼此的记录改坏。
-- OpenGym 的 CORS 会反射请求 Origin（见其 OpenAPI 约定）；如果你在反向代理层去掉了 CORS 头，连接会失败并显示网络错误。
-
-> OpenGym 是独立开源项目，本项目与其作者没有关联。接口细节以 [OpenGym 仓库](https://github.com/DuarteSantos8/openGym) 和 [API_TOKENS.md](https://github.com/DuarteSantos8/openGym/blob/main/docs/API_TOKENS.md) 为准；若 OpenGym 以后改了 API，以它的新规范为准。
-
-## 接入 DeepSeek
-
-### 使用
+## DeepSeek 训练复盘
 
 1. 到 [DeepSeek 开放平台](https://platform.deepseek.com/api_keys) 创建 API Key。
-2. 练迹 → **设置 → 连接与智能 → DeepSeek**，粘贴 Key，选择 `deepseek-chat` / `deepseek-reasoner`（也支持填写其他兼容模型 ID）。
-3. 先点 **测试连接**（只消耗极少 token），成功后保存。
+2. 练迹 → **设置 → 智能辅助 → DeepSeek**，粘贴 Key，选择 `deepseek-chat` / `deepseek-reasoner`（也支持填写其他兼容模型 ID）。
+3. 先点 **测试连接**（会消耗极少量 token），成功后保存。
 4. 去 **趋势 → DeepSeek 训练复盘**，选 7 / 28 / 90 天，点 **生成复盘**。
 
-### 它会做什么分析
+每次生成一次结构化复盘：一句话结论、做得好的、需要留意的、下周这样做（3 条带数字依据的行动建议）。
 
-当前版本生成一次结构化训练复盘，包含：
+发送给模型的只有摘要：统计区间、训练天数/次数、完成组数、总容量、各部位组数、每周节奏、体重首尾与变化、几个估算 1RM。**不发送**：昵称、头像、动作/训练备注、API Key 或其他设置。摘要生成逻辑在 `src/lib/stats.ts` 的 `buildDeepSeekSummary`，可以先核对再决定是否使用。
 
-- **一句话结论**：近期节奏、训练量或样本是否足够；
-- **做得好的**：引用训练日、组数、容量、体重变化中的具体数字；
-- **需要留意**：恢复、肌群均衡、数据缺口、进展停滞等需要关注的点；
-- **下周这样做**：3 条尽量带数字依据的行动建议。
-
-发送给模型的只有摘要：训练天数、训练次数、已完成组数、容量、各部位组数、每周节奏、体重首尾与变化、几个估算 1RM。**不发送**：昵称、头像、动作/训练备注、OpenGym Token、API Key 或其他设置。摘要生成逻辑在 `src/lib/stats.ts` 的 `buildDeepSeekSummary`；你可以先在代码里核对它再决定是否使用。
-
-### 密钥与成本
-
-- 这是纯静态站点：**没有也做不到替你在服务器上隐藏 API Key**。Key 保存在当前浏览器的 `localStorage`，由浏览器直接向 `https://api.deepseek.com/chat/completions` 发请求；可以用“移除本机保存的 API Key”立即清除。
-- 我们的构建里加了 CSP（只允许自身脚本；连接只允许 HTTPS 等），但这不能替代设备安全。**不要在公共电脑上保存 Key**；若怀疑泄露，去 DeepSeek 控制台撤销。
-- 每次点“生成复盘”才发起一次非流式请求，测试连接也会消耗极少量 token；按 DeepSeek 实际计费为准。不开启后台自动请求。
-- 如你换了兼容 DeepSeek 的中转地址，可在设置的“接口地址”里修改；测试连接与生成复盘都会使用它。
-- 如果 DeepSeek 调整 CORS 策略、账户余额不足或 Key 失效，界面会显示对应的中文错误与重试入口。
-- AI 内容可能出错，只作训练参考，不能替代医生或康复师；出现持续疼痛、眩晕、胸闷等情况请先停止训练并寻求专业帮助。
+- 这是纯静态站点：Key 保存在当前浏览器的 `localStorage`，由浏览器直接请求 `https://api.deepseek.com/chat/completions`；没有服务器替你保管 Key。不要在公共电脑保存 Key；怀疑泄露就去 DeepSeek 控制台撤销。
+- 只有点「生成复盘」才发起一次非流式请求，测试连接也会消耗极少量 token；按 DeepSeek 实际计费为准。没有后台自动请求。
+- 可以修改接口地址使用兼容中转；若 CORS、余额或 Key 有问题，界面会显示对应中文错误与重试入口。
+- AI 内容可能出错，只作训练参考，不能替代医生或康复师；持续疼痛、眩晕、胸闷等情况请停止训练并寻求专业帮助。
 
 ## 数据与隐私
 
-- 本机键：`lianji.state.v1`（`localStorage`）。训练、模板、周期、体重、AI 复盘、OpenGym Token、DeepSeek Key 都存在这一份状态里。
-- 清除 Safari 的网站数据、在无痕窗口使用、或更换设备/域名，数据不会自动过去；**请在设置里定期导出备份**，可存到 iCloud Drive 或“文件”App。
-- “导入备份”会用备份**替换**当前本机数据，导入前会显示训练/体重/模板/复盘数量并要求确认。
-- “清空所有数据”会删除上述全部内容并回到首次欢迎页。
-- 本项目没有服务端数据库。跨设备目前只能通过 JSON 备份迁移；没有云同步、Apple Health / HealthKit 写入或读取。
+- 本机键：`lianji.state.v1`（`localStorage`）。训练、模板、周期、体重、AI 复盘和 DeepSeek Key 存在这一份状态里；训练进行中的计时在 `sessionStorage` 的 `lianji.workout-run.*` 里。
+- 清除 Safari 的网站数据、在无痕窗口使用、或更换设备/域名，数据不会自动过去；请在设置里定期导出备份，可存到 iCloud Drive 或「文件」App。
+- 「导入备份」会用备份**替换**当前本机数据，导入前会显示训练/体重/模板/复盘数量并要求确认。备份不含 DeepSeek Key。
+- 「清空所有数据」会删除本机全部记录并回到空白的今日页；顺手清掉当前的计时状态。
+- 本项目没有服务端数据库。跨设备只能通过 JSON 备份迁移；没有云同步、Apple Health / HealthKit 读写。
 
 ## 技术栈与本地开发
 
 - React 19 + TypeScript + Vite 8
 - 自写 CSS 设计系统（无 UI 框架）；Manrope Variable 本地字体（拉丁/数字），中文用系统苹方/宋体
-- `lucide-react` 图标
-- `vite-plugin-pwa` + Workbox：standalone manifest、iOS touch icon、离线预缓存、自动更新
+- `lucide-react` 图标；`vite-plugin-pwa` + Workbox：standalone manifest、iOS touch icon、离线预缓存、自动更新
 - 无状态管理库、无图表库、无追踪脚本
 
 ```bash
 npm ci
 npm run dev       # http://127.0.0.1:5173
-npm test          # Vitest：32 个单元测试
+npm test          # Vitest：37 个单元测试
 npm run build     # 类型检查 + 产物到 dist/
 npm run preview   # 预览生产构建，默认 http://127.0.0.1:4173
 ```
 
-环境：Node 22+。`vite.config.ts` 把 `base` 设为 `./`、manifest 的 `start_url/scope` 设为 `./`，所以可以部署到任意仓库子路径，不要求自定义域名。`dist/sw.js` 在首次在线打开后接管页面并预缓存所有静态资源；`index.html` 在构建时注入 CSP。
+环境：Node 22+。`vite.config.ts` 把 `base` 设为 `./`、manifest 的 `start_url/scope` 设为 `./`，所以可以部署到任意仓库子路径，不要求自定义域名。`dist/sw.js` 在首次在线打开后接管页面并预缓存静态资源；`index.html` 在构建时注入 CSP。
 
 ### 自动部署到 GitHub Pages
 
 工作流在 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)：推到 `main`（或手动 `workflow_dispatch`）后执行 `npm ci → npm test → npm run build → upload-pages-artifact → deploy-pages`。
 
-新仓库首次部署需要：
-
-1. GitHub 仓库 → **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**；
-2. 允许 `pages: write` / `id-token: write`（工作流已声明）；
-3. 等 `Deploy to GitHub Pages` 工作流变绿，访问 `https://<账号>.github.io/<仓库名>/`。
+仓库的 Pages 已启用为 GitHub Actions。首次在新仓库部署时：Settings → Pages → Build and deployment → Source 选 GitHub Actions，允许 `pages: write` / `id-token: write`，等 `Deploy to GitHub Pages` 工作流变绿即可。
 
 ## 测试与已知边界
 
 已经验证：
 
-- 32 个单元测试：本地日期/月历、周期与请假顺延、单日换课、重新起算、周统计、连续节奏、体重均线、1RM、训练摘要脱敏、备份往返、OpenGym 401/404/429/网络错误、动作与单位映射、重复同步幂等、DeepSeek 请求格式与错误、取消等；
-- 生产构建下用 iPhone 视口（393×852，触屏、Asia/Shanghai）实测：训练打卡/改重量/加组、休息计时、完成庆祝、自定义动作与模板、日历请假/取消/换课、体重记录、DeepSeek 模拟响应与 401 重试；
-- 模拟 OpenGym `/api/token/me` + `/api/token/data` 完整流程：401 错误、预览、导入 2 次训练/2 条体重/2 个模板/周期、同日去重、二次同步不增加；
+- **37 个单元测试**：本地日期/月历、周期与请假顺延、单日换课、重新起算、体重均线、训练摘要脱敏、备份往返与去 Key、DeepSeek 请求格式与错误/取消、开始训练当前组定位与休息时长、1,324 条动作步骤完整性、45 个自带动作说明覆盖、动作库搜索与排除、无媒体字段等；
+- 生产构建下用 iPhone 视口（393×852，触屏、Asia/Shanghai）实测：直接进入今日页、开始第一组 → 结束 → 休息倒计时 → 到点提醒下一组 → 跳过休息/继续 → 完成页、刷新/退出后恢复进度、开始训练页动作说明、在今日页点动作名看说明、搜索标准动作库并添加动作、在动作库新增动作后查看其步骤；
+- 趋势页 E1 内容已消失、体重图表正常、设置页没有 OpenGym 入口、DeepSeek 面板仍可打开；
 - PWA：manifest 可读、Service Worker 接管、断网后重新加载仍能显示今日页；
 - 1440px 桌面和 393px 手机均无横向溢出。
 
-尚未做/需要你自己确认的：
+尚未做 / 需要你自己确认的：
 
-- 没有用真实付费 DeepSeek Key 发过计费请求（用拦截的模拟响应验证了协议、错误分支与重试；CORS 预检用 `curl` 核对过 DeepSeek 会反射 GitHub Pages 的 Origin）；
-- 没有连接真实 OpenGym 实例（按其 OpenAPI 1.4.6 与官方文档实现，用符合 schema 的模拟服务验证）；不同版本/反向代理配置可能需要微调；
-- 只在 Chromium 的 iPhone 视口和桌面 Chromium 中自动化测试；Safari/WebKit 真机上的主屏幕安装、静音键下的提示音、系统字体差异需要你在 iPhone 上确认一下；
-- 没有账号/云同步、Apple Health、后台推送提醒；iOS 对网页 PWA 的后台限制较多，提醒更适合后续用快捷指令/日历订阅等方案补。
+- 没有用真实付费 DeepSeek Key 发过计费请求（用拦截的模拟响应验证协议、错误分支与重试；CORS 预检用 `curl` 核对过 DeepSeek 会反射 GitHub Pages 的 Origin）；
+- 只在 Chromium 的 iPhone 视口和桌面 Chromium 中自动化测试；Safari/WebKit 真机上的主屏幕安装、静音键下的提示音、震动、系统字体差异需要你在 iPhone 上确认一下；
+- 没有账号/云同步、Apple Health、后台推送提醒；iOS 对网页 PWA 的限制意味着休息到点提醒只在页面可运行时可靠。
 
-这个版本刻意把“能自己掌握的数据”放第一位：本地优先、OpenGym 只读、DeepSeek 按需。先把每天的一组练扎实，比接十个服务更重要。
+这个版本刻意把“能自己掌握的数据”放第一位：本地优先、动作说明离线可用、DeepSeek 按需。先把每天的一组练扎实，比接十个服务更重要。
 
 ## 许可与致谢
 
-- 代码：[MIT](./LICENSE)
-- `src/data/openGymExercises.ts` 动作中文名/部位映射衍生自 [OpenGym](https://github.com/DuarteSantos8/openGym) 的动作目录（项目为 AGPL-3.0-or-later；原始 ExerciseDB 条目按其 NOTICE 为 MIT）。仅用于显示从 OpenGym 导入的动作名称；详见 [NOTICE.md](./NOTICE.md)。
+- 本项目代码：[MIT](./LICENSE)
+- **exercises-dataset**（文本数据）：<https://github.com/hasaneyldrm/exercises-dataset>，MIT；固定提交见上。未使用其 Gym visual 媒体。
+- **OpenGym 动作目录中文词条**：动作中文名索引衍生自 [OpenGym](https://github.com/DuarteSantos8/openGym)（AGPL-3.0-or-later；原始 ExerciseDB 条目为 MIT），当前仅用于 `scripts/sources/exerciseNames.json` 的名称参考与生成动作目录；不再连接 OpenGym，也不包含其后端代码。详见 [NOTICE.md](./NOTICE.md)。
 - 字体 [Manrope](https://fontsource.org/fonts/manrope)（SIL OFL 1.1）、图标 [Lucide](https://lucide.dev/)（ISC）。
-- 周期排期逻辑、界面、文案和其余代码为本项目原创。DeepSeek 与 OpenGym 的名称和商标归各自权利人所有。
+- 周期排期逻辑、引导训练、界面、文案和其余代码为本项目原创。DeepSeek 与 OpenGym 的名称和商标归各自权利人所有。

@@ -40,7 +40,7 @@ export default defineConfig({
       manifest: {
         name: '练迹 · 训练记录',
         short_name: '练迹',
-        description: '按自己的节奏训练：周期、请假顺延、逐组打卡、体重与训练复盘。',
+        description: '按自己的节奏训练：周期、请假顺延、逐组引导、休息提醒、动作步骤、体重与复盘。',
         lang: 'zh-CN',
         dir: 'ltr',
         display: 'standalone',

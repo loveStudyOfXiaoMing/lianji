@@ -6,12 +6,12 @@ import {
 import { TopBar } from './components/TopBar';
 import { BottomNav } from './components/BottomNav';
 import { ToastHost } from './components/ToastHost';
-import { Welcome } from './components/Welcome';
 import { CalendarPage } from './pages/CalendarPage';
 import { DayPage } from './pages/DayPage';
 import { RoutineEditorPage } from './pages/RoutineEditorPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TrendsPage } from './pages/TrendsPage';
+import { WorkoutPage } from './pages/WorkoutPage';
 import { parseRoute, routeToPath } from './routes';
 import { todayISO } from './lib/date';
 import { useFitness } from './store';
@@ -65,24 +65,9 @@ export default function App() {
     }
   }, []);
 
-  const enterApp = () => {
-    setState((prev) => ({
-      ...prev,
-      onboarded: true,
-      schedule: {
-        ...prev.schedule,
-        anchor: prev.sessions.length > 0 ? prev.schedule.anchor : today,
-      },
-    }));
-    navigate('/today');
-  };
-
-  if (!state.onboarded) {
-    return <Welcome onEnter={enterApp} />;
-  }
-
   const avatarText = (state.settings.name.trim() || '练').slice(0, 1);
-  const hideBottomNav = route.name === 'routine';
+  const isGuidedWorkout = route.name === 'workout';
+  const hideBottomNav = route.name === 'routine' || isGuidedWorkout;
   const pageKey =
     route.name === 'today'
       ? `today-${today}`
@@ -90,11 +75,13 @@ export default function App() {
         ? `day-${route.date}`
         : route.name === 'routine'
           ? `routine-${route.id}`
+          : route.name === 'workout'
+            ? `workout-${route.sessionId}`
           : route.name;
 
   return (
     <div className={`app-shell ${hideBottomNav ? 'no-bottom-nav' : 'has-bottom-nav'}`}>
-      <TopBar route={route} navigate={navigate} avatarText={avatarText} />
+      {!isGuidedWorkout && <TopBar route={route} navigate={navigate} avatarText={avatarText} />}
       {storageError && (
         <div className="storage-warning" role="alert">
           浏览器存储不可用或空间已满。当前修改可能不会被保存，请到“设置 → 数据与隐私”导出备份。
@@ -112,6 +99,9 @@ export default function App() {
         {route.name === 'settings' && <SettingsPage today={today} navigate={navigate} />}
         {route.name === 'routine' && (
           <RoutineEditorPage routineId={route.id} navigate={navigate} />
+        )}
+        {route.name === 'workout' && (
+          <WorkoutPage sessionId={route.sessionId} today={today} navigate={navigate} />
         )}
       </div>
       {!hideBottomNav && <BottomNav route={route} navigate={navigate} />}

@@ -1,4 +1,4 @@
-import { Check, Minus, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, Check, Minus, Plus, Trash2 } from 'lucide-react';
 import { areaStyle } from '../constants';
 import type { ExerciseLog, SetLog } from '../types';
 
@@ -11,6 +11,7 @@ interface ExerciseBlockProps {
   onAddSet: (exerciseId: string) => void;
   onRemoveLastSet: (exerciseId: string) => void;
   onRemoveExercise?: (exercise: ExerciseLog) => void;
+  onShowGuide?: (exercise: ExerciseLog) => void;
 }
 
 export function ExerciseBlock({
@@ -22,6 +23,7 @@ export function ExerciseBlock({
   onAddSet,
   onRemoveLastSet,
   onRemoveExercise,
+  onShowGuide,
 }: ExerciseBlockProps) {
   const style = areaStyle(exercise.area);
   const done = exercise.sets.filter((set) => set.done).length;
@@ -33,7 +35,21 @@ export function ExerciseBlock({
         <span className="exercise-index">{String(index + 1).padStart(2, '0')}</span>
         <div className="exercise-title-wrap">
           <div className="exercise-title-row">
-            <h3>{exercise.name}</h3>
+            <h3>
+              {onShowGuide ? (
+                <button
+                  type="button"
+                  className="exercise-name-btn"
+                  onClick={() => onShowGuide(exercise)}
+                  aria-label={`查看 ${exercise.name} 的动作说明`}
+                >
+                  {exercise.name}
+                  <BookOpen size={13} />
+                </button>
+              ) : (
+                exercise.name
+              )}
+            </h3>
             <span className="area-tag" style={{ background: style.soft, color: style.ink }}>
               {style.label}
             </span>

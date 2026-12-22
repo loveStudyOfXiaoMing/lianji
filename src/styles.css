@@ -1,9 +1,9 @@
 @import './styles/base.css';
 @import './styles/sheets.css';
-@import './styles/welcome.css';
 @import './styles/day.css';
 @import './styles/calendar.css';
 @import './styles/trends.css';
 @import './styles/settings.css';
 @import './styles/editor.css';
+@import './styles/workout.css';
 @import './styles/responsive.css';

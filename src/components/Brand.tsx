@@ -1,5 +1,3 @@
-import { useId } from 'react';
-
 export function BrandMark({ size = 36 }: { size?: number }) {
   return (
     <svg
@@ -48,26 +46,5 @@ export function Brand({ onClick }: { onClick?: () => void }) {
     </button>
   ) : (
     <div className="brand">{content}</div>
-  );
-}
-
-export function AnimatedOrb() {
-  const id = useId().replace(/:/g, '');
-  return (
-    <svg className="welcome-orb" viewBox="0 0 320 320" aria-hidden="true">
-      <defs>
-        <radialGradient id={`orb-${id}`} cx="35%" cy="30%" r="75%">
-          <stop offset="0%" stopColor="#ECFFA5" />
-          <stop offset="55%" stopColor="#D7F36A" />
-          <stop offset="100%" stopColor="#B3DB3F" />
-        </radialGradient>
-      </defs>
-      <circle cx="160" cy="160" r="126" fill={`url(#orb-${id})`} />
-      <circle cx="160" cy="160" r="151" fill="none" stroke="#151B16" strokeOpacity=".13" strokeDasharray="2 9" />
-      <circle cx="160" cy="160" r="104" fill="none" stroke="#151B16" strokeOpacity=".13" />
-      <path d="M76 190c30 0 39-57 69-66s48 38 84 27" fill="none" stroke="#151B16" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="229" cy="151" r="9" fill="#151B16" />
-      <path d="M76 190v22M229 151v24" stroke="#151B16" strokeOpacity=".32" strokeWidth="2" strokeLinecap="round" />
-    </svg>
   );
 }
