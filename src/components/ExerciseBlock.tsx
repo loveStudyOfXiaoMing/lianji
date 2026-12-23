@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ConfirmSheet } from './Sheet';
 import { ExerciseThumbnail } from './ExerciseImages';
 import { BookOpen, Check, Minus, Plus, Trash2 } from 'lucide-react';
 import type { ExerciseLog, SetLog } from '../types';
@@ -27,6 +29,8 @@ export function ExerciseBlock({
 }: ExerciseBlockProps) {
   const done = exercise.sets.filter((set) => set.done).length;
   const complete = exercise.sets.length > 0 && done === exercise.sets.length;
+  const [removing, setRemoving] = useState<SetLog | null>(null);
+  const warmups = exercise.warmups ?? [];
 
   return (
     <article className={`exercise-block ${complete ? 'is-complete' : ''}`}>
@@ -80,9 +84,13 @@ export function ExerciseBlock({
           <span>{exercise.targetReps?.includes('分钟') ? '分钟' : '次数'}</span>
           <span>{readOnly ? '已做' : '完成'}</span>
         </div>
-        {exercise.sets.map((set, setIndex) => (
-          <div key={set.id} className={`set-row ${set.done ? 'is-done' : ''}`}>
-            <span className="set-number">{setIndex + 1}</span>
+        {[...warmups, ...exercise.sets].map((set, row) => {
+          const warmup = row < warmups.length;
+          const number = row + 1 - (warmup ? 0 : warmups.length);
+          const label = warmup ? `热身第 ${number} 组` : `第 ${number} 组`;
+          return (
+          <div key={set.id} className={`set-row ${set.done ? 'is-done' : ''} ${warmup ? 'warmup-row' : ''}`}>
+            <span className="set-number" aria-label={label}>{warmup ? '热身' : number}</span>
             {readOnly ? (
               <>
                 <span className="set-readonly">{set.weight ?? '—'}</span>
@@ -92,7 +100,7 @@ export function ExerciseBlock({
             ) : (
               <>
                 <label className="sr-only" htmlFor={`${set.id}-weight`}>
-                  {exercise.name} 第 {setIndex + 1} 组重量，千克
+                  {exercise.name} {label}重量，千克
                 </label>
                 <input
                   id={`${set.id}-weight`}
@@ -113,7 +121,7 @@ export function ExerciseBlock({
                   }
                 />
                 <label className="sr-only" htmlFor={`${set.id}-reps`}>
-                  {exercise.name} 第 {setIndex + 1} 组{exercise.targetReps?.includes('分钟') ? '时长（分钟）' : '次数'}
+                  {exercise.name} {label}{exercise.targetReps?.includes('分钟') ? '时长（分钟）' : '次数'}
                 </label>
                 <input
                   id={`${set.id}-reps`}
@@ -133,21 +141,33 @@ export function ExerciseBlock({
                     })
                   }
                 />
-                <button
+                {warmup ? <button type="button" className="icon-btn" aria-label={`删除${label}`}
+                  onClick={() => setRemoving(set)}><Trash2 size={16} /></button> : <button
                   type="button"
                   className={`set-check ${set.done ? 'is-done' : ''}`}
                   aria-pressed={set.done}
-                  aria-label={`第 ${setIndex + 1} 组${set.done ? '取消完成' : '标记完成'}`}
+                  aria-label={`${label}${set.done ? '取消完成' : '标记完成'}`}
                   onClick={() => onToggleSet(exercise.id, set.id, !set.done)}
                 >
                   <Check size={19} strokeWidth={3} />
-                </button>
+                </button>}
               </>
             )}
           </div>
-        ))}
+        );
+        })}
       </div>
 
+      {removing && (
+        <ConfirmSheet open danger title="删除这组热身？" confirmLabel="删除热身组"
+          onClose={() => setRemoving(null)}
+          onConfirm={() => {
+            onChangeSet(exercise.id, removing.id, { done: false });
+            setRemoving(null);
+          }}>
+          <p>{exercise.name} · {removing.weight == null ? '' : `${removing.weight} kg × `}{removing.reps ?? '—'} 次</p>
+        </ConfirmSheet>
+      )}
       {!readOnly && (
         <div className="exercise-footer">
           <button type="button" className="text-btn" onClick={() => onAddSet(exercise.id)}>

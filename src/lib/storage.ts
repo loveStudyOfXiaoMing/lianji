@@ -61,8 +61,8 @@ function normalizeSession(raw: unknown): Session | null {
   const exercises = Array.isArray(item.exercises)
     ? item.exercises.map((entry) => {
         const ex = object(entry);
-        const sets = Array.isArray(ex.sets)
-          ? ex.sets.map((s) => {
+        const normalizeSets = (rows: unknown) => Array.isArray(rows)
+          ? rows.map((s) => {
               const set = object(s);
               return {
                 id: stringOr(set.id, `${Math.random().toString(36).slice(2)}`),
@@ -81,7 +81,8 @@ function normalizeSession(raw: unknown): Session | null {
           targetReps: stringOr(ex.targetReps) || undefined,
           restSec: numberOrNull(ex.restSec) ?? undefined,
           note: stringOr(ex.note) || undefined,
-          sets,
+          sets: normalizeSets(ex.sets),
+          ...(Array.isArray(ex.warmups) ? { warmups: normalizeSets(ex.warmups).filter(set => set.done) } : {}),
         };
       })
     : [];

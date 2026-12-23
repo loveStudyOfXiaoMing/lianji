@@ -65,7 +65,18 @@ export function createFreestyleSession(date: string, now: number = Date.now()): 
 }
 
 export function hasDoneSets(session: Session): boolean {
-  return session.exercises.some((exercise) => exercise.sets.some((set) => set.done));
+  return session.exercises.some((exercise) => exercise.warmups?.length || exercise.sets.some((set) => set.done));
+}
+
+export function recordWarmup(session: Session, exerciseId: string, weight: number | null, reps: number | null, endedAt: number): Session {
+  const entry: SetLog = { id: uid('warmup'), weight, reps, done: true, completedAt: endedAt };
+  return {
+    ...session,
+    updatedAt: endedAt,
+    exercises: session.exercises.map(exercise => exercise.id === exerciseId
+      ? { ...exercise, warmups: [...(exercise.warmups ?? []), entry] }
+      : exercise),
+  };
 }
 
 export function doneSetCount(session: Session): number {
@@ -111,6 +122,12 @@ export function withSetUpdated(
 ): Session {
   const exercises = session.exercises.map((exercise) => {
     if (exercise.id !== exerciseId) return exercise;
+    if (exercise.warmups?.some(set => set.id === setId)) {
+      return {
+        ...exercise,
+        warmups: exercise.warmups.map(set => set.id === setId ? { ...set, ...patch } : set).filter(set => set.done),
+      };
+    }
     return {
       ...exercise,
       sets: exercise.sets.map((set) => (set.id === setId ? { ...set, ...patch } : set)),

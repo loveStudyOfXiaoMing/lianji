@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import type { Session } from '../types';
 import { locateCurrentSet, restSecondsFor } from './guided';
-import { isSessionComplete, withSetUpdated } from './session';
+import { doneSetCount, hasDoneSets, isSessionComplete, recordWarmup, sessionVolume, totalSetCount, withSetUpdated } from './session';
+import { backupText, parseBackup } from './storage';
+import { createInitialState } from './seed';
+
+it('热身组可重复保存、编辑、备份和移除，不改变正式组进度和容量', () => {
+  const base = sessionFixture();
+  const first = recordWarmup(base, 'ex-a', 20, 12, 10);
+  const second = recordWarmup(first, 'ex-a', 40, 6, 20);
+  expect(hasDoneSets(second)).toBe(true);
+  expect(totalSetCount(second)).toBe(3);
+  expect(doneSetCount(second)).toBe(0);
+  expect(sessionVolume(second)).toBe(0);
+  expect(locateCurrentSet(second)?.set).toEqual(base.exercises[0].sets[0]);
+  const id = second.exercises[0].warmups![0].id;
+  const edited = withSetUpdated(second, 'ex-a', id, { weight: 25 });
+  const restored = parseBackup(backupText({ ...createInitialState(), sessions: [edited] }))!.sessions[0];
+  expect(restored.exercises[0].warmups?.map(set => set.weight)).toEqual([25, 40]);
+  expect(withSetUpdated(restored, 'ex-a', id, {done:false}).exercises[0].warmups).toHaveLength(1);
+});
 
 function sessionFixture(): Session {
   const ts = Date.parse('2026-12-22T19:00:00+08:00');
