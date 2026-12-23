@@ -18,7 +18,7 @@ export function useWorkoutEntry(date: string, navigate: (path: string) => void) 
   function startWorkout() {
     if (!canStart) return;
     const now = Date.now();
-    const session = pending ?? (routine && createSessionFromRoutine(routine, date, now));
+    const session = pending ?? (routine && createSessionFromRoutine(routine, date, now, {history: state.sessions}));
     if (!session) return;
     if (session.startedAt == null) {
       const active = { ...session, startedAt: now, updatedAt: now };

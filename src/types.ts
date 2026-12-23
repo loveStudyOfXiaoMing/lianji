@@ -77,6 +77,7 @@ export interface ExerciseLog {
   sets: SetLog[];
   /** 已确认的热身记录，独立于正式组进度和训练容量。 */
   warmups?: SetLog[];
+  warmupPlan?: {weight:number; reps:number}[];
 }
 
 export interface Session {

@@ -20,6 +20,7 @@ import {
 } from '../lib/date';
 import { tapHaptic, unlockAudio } from '../lib/feedback';
 import { RestAlert, useRestScreenLock } from '../components/RestAlert';
+import { inheritSets } from '../lib/trainingTools';
 import { uid } from '../lib/id';
 import { setDayChoice } from '../lib/actions';
 import {
@@ -113,7 +114,7 @@ export function DayPage({ source, date, today, navigate }: DayPageProps) {
       if (!routine) return prev;
       return {
         ...prev,
-        sessions: [...prev.sessions, createSessionFromRoutine(routine, date)],
+        sessions: [...prev.sessions, createSessionFromRoutine(routine, date, Date.now(), {history:prev.sessions})],
       };
     });
   }, [isToday, isFuture, leave, trained, plan, sessions, date, setState]);
@@ -174,7 +175,7 @@ export function DayPage({ source, date, today, navigate }: DayPageProps) {
           // 如果这天已经有一场已完成的同步记录，加练仍然会新建一份本地草稿。
           next = {
             ...next,
-            sessions: [...next.sessions, createSessionFromRoutine(routine, date, now)],
+            sessions: [...next.sessions, createSessionFromRoutine(routine, date, now, {history:next.sessions})],
           };
         }
       }
@@ -366,7 +367,7 @@ export function DayPage({ source, date, today, navigate }: DayPageProps) {
     };
     const now = Date.now();
     const updated = recalculateCompletion(
-      { ...current, exercises: [...current.exercises, exercise] },
+      { ...current, exercises: [...current.exercises, inheritSets(state.sessions, current, exercise)] },
       now,
     );
     setState((prev) => ({

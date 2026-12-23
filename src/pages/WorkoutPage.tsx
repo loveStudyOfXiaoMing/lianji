@@ -31,6 +31,8 @@ import type { Session, SetLog } from '../types';
 import { ExerciseGuideSheet } from '../components/ExerciseGuideSheet';
 import { Sheet } from '../components/Sheet';
 import { ExerciseImages } from '../components/ExerciseImages';
+import { TrainingTools, type Tool } from '../components/TrainingTools';
+import { replaceRemaining, strengthExercise } from '../lib/trainingTools';
 import { ProgressBar, ProgressRing } from '../components/ProgressRing';
 
 interface WorkoutPageProps {
@@ -174,6 +176,7 @@ function GuidedWorkout({
   const [run, setRun] = useState<RunState>(() => readSavedRun(session.id, current?.set.id) ?? freshRun());
   const [now, setNow] = useState(() => Date.now());
   const [queueOpen, setQueueOpen] = useState(false);
+  const [tool, openTool] = useState<Tool>(null);
   const [guideName, setGuideName] = useState<string | null>(null);
 
   const sessionComplete = isSessionComplete(session);
@@ -184,8 +187,18 @@ function GuidedWorkout({
       : run.phase;
   const totalSets = totalSetCount(session);
   const doneSets = doneSetCount(session);
-  const canWarmup = !!current && !minutes && current.exercise.area !== 'cardio';
-  const warmup = canWarmup && !!run.warmup;
+  const canWarmup = !!current && strengthExercise(current.exercise);
+  const step = current?.exercise.warmupPlan?.[0];
+  const warmup = canWarmup && (!!run.warmup || !!step);
+  const nextLabel = step ? '热身 ' + step.weight + ' kg × ' + step.reps + ' 次' : '第 ' + ((current?.setIndex ?? 0)+1) + ' 组';
+  function planWarmups(warmupPlan?: {weight:number;reps:number}[]) {
+    if (!current) return;
+    setState(prev=>({...prev,sessions:prev.sessions.map(s=>s.id!==session.id ? s : {
+      ...s,updatedAt:Date.now(),exercises:s.exercises.map(ex=>ex.id===current.exercise.id ? {...ex,warmupPlan} : ex)
+    })}));
+    setRun(prev=>({...prev,warmup:!!warmupPlan}));
+    openTool(null);
+  }
   const warmupCount = session.exercises.reduce((n, ex) => n + (ex.warmups?.length ?? 0), 0);
   const lastSet = !warmup && totalSets === doneSets + 1;
   const restMs = restSecondsFor(current?.exercise, state.settings.restSec) * 1000;
@@ -271,8 +284,8 @@ function GuidedWorkout({
     setNow(endedAt);
     tapHaptic(12);
     setRun({ ...freshRun(), phase: 'logging', warmup, draft: {
-      id, weight: warmup ? lastWarmup?.weight ?? null : weight,
-      reps: warmup ? lastWarmup?.reps ?? null : reps, endedAt,
+      id, weight: warmup ? step?.weight ?? lastWarmup?.weight ?? null : weight,
+      reps: warmup ? step?.reps ?? lastWarmup?.reps ?? null : reps, endedAt,
     } });
   };
 
@@ -380,9 +393,9 @@ function GuidedWorkout({
           <main className="workout-stage-wrap">
             {current && ((phase === 'ready' && run.reminder) || loggingAlert) && (
               <RestAlert
-                blocked={queueOpen || guideName !== null}
+                blocked={queueOpen || guideName !== null || !!tool}
                 message={loggingAlert ? '本组还没确认，请先填写实际重量和次数。'
-                  : `${current.exercise.name} · 第 ${current.setIndex + 1} 组`}
+                  : `${current.exercise.name} · ${nextLabel}`}
                 onDismiss={loggingAlert ? () => setRun(prev => prev.draft
                   ? { ...prev, draft: { ...prev.draft, acknowledged: true } } : prev) : skipRest}
                 onStart={loggingAlert ? undefined : startSet}
@@ -407,9 +420,20 @@ function GuidedWorkout({
                     </div>
                     <h1>{current.exercise.name}</h1>
                     <WorkoutDemo key={current.exercise.name} name={current.exercise.name} />
+                    <div className="training-actions">
                     <button type="button" className="workout-guide-link" onClick={() => setGuideName(current.exercise.name)}>
                       <BookOpen size={16} />怎么练
                     </button>
+                    {canWarmup && <TrainingTools session={session} sessions={state.sessions} exercise={current.exercise}
+                      index={current.setIndex} ready={phase==='ready'} tool={tool} open={openTool}
+                      onPlan={planWarmups} onSwap={guide=>{
+                        setState(prev=>({...prev,sessions:prev.sessions.map(s=>s.id===session.id
+                          ? replaceRemaining(s,prev.sessions,current.exercise.id,guide) : s)}));
+                        setRun(freshRun());
+                        openTool(null);
+                        notify('仅本次换为'+guide.name,'success');
+                      }}/>}
+                    </div>
                   </div>
                 )}
 
@@ -429,7 +453,7 @@ function GuidedWorkout({
                     </ProgressRing>
                     {previous && <p className="rest-result">{previousLabel} · {setSummary(previous)}</p>}
                     <p className="workout-next">
-                      下一组：<strong>{current.exercise.name}</strong> · 第 {current.setIndex + 1} 组
+                      下一组：<strong>{current.exercise.name}</strong> · {nextLabel}
                     </p>
                     <div className="workout-rest-actions">
                       <button type="button" className="workout-ghost-btn" onClick={addRestTime}>
@@ -447,14 +471,14 @@ function GuidedWorkout({
                       {warmup ? <strong>热身第 {(current.exercise.warmups?.length ?? 0) + 1} 组</strong>
                         : <strong>第 {current.setIndex + 1} 组 <small>/ {current.exercise.sets.length}</small></strong>}
                       {canWarmup && <div role="group" aria-label="组别" className="set-kind">
-                        <button type="button" aria-pressed={!warmup} onClick={() => setRun(prev => ({ ...prev, warmup:false }))}>正式组</button>
+                        <button type="button" aria-pressed={!warmup} onClick={() => step ? planWarmups() : setRun(prev => ({ ...prev, warmup:false }))}>正式组</button>
                         <button type="button" aria-pressed={warmup} onClick={() => setRun(prev => ({ ...prev, warmup:true }))}>热身组</button>
                       </div>}
                       <span className={canWarmup ? 'sr-only' : undefined} role="status">{phase === 'logging' ? '练后记录' : phase === 'working' ? '进行中' : '本组目标'}</span>
                     </div>
                     {phase !== 'logging' && warmup && <div className="warmup-caption">
-                      <strong>不计入正式组</strong>
-                      <span>热身后继续第 {current.setIndex + 1} 组</span>
+                      <strong>{step ? step.weight+' kg × '+step.reps+' 次' : '不计入正式组'}</strong>
+                      <span>{step ? '切回正式组结束热身计划' : '热身后继续第 '+(current.setIndex + 1)+' 组'}</span>
                     </div>}
                     {phase !== 'logging' && !warmup && (
                       <div className="set-target">

@@ -1,6 +1,7 @@
 import { areaStyle } from '../constants';
 import type { AreaOrMixed, ExerciseLog, Routine, Session, SetLog } from '../types';
 import { uid } from './id';
+import { inheritSets } from './trainingTools';
 
 export function defaultReps(targetReps: string): number | null {
   const match = targetReps.match(/\d+/);
@@ -11,7 +12,7 @@ export function createSessionFromRoutine(
   routine: Routine,
   date: string,
   now: number = Date.now(),
-  options: { id?: string } = {},
+  options: { id?: string; history?: Session[] } = {},
 ): Session {
   const exercises: ExerciseLog[] = routine.exercises.map((exercise) => ({
     id: uid('ex'),
@@ -28,7 +29,7 @@ export function createSessionFromRoutine(
       done: false,
     })),
   }));
-  return {
+  const session: Session = {
     id: options.id ?? uid('session'),
     date,
     routineId: routine.id,
@@ -40,6 +41,8 @@ export function createSessionFromRoutine(
     updatedAt: now,
     completedAt: null,
   };
+  if (options.history) session.exercises = exercises.map(ex => inheritSets(options.history!, session, ex));
+  return session;
 }
 
 export function createFreestyleSession(date: string, now: number = Date.now()): Session {
@@ -74,7 +77,7 @@ export function recordWarmup(session: Session, exerciseId: string, weight: numbe
     ...session,
     updatedAt: endedAt,
     exercises: session.exercises.map(exercise => exercise.id === exerciseId
-      ? { ...exercise, warmups: [...(exercise.warmups ?? []), entry] }
+      ? { ...exercise, warmupPlan:exercise.warmupPlan?.slice(1), warmups: [...(exercise.warmups ?? []), entry] }
       : exercise),
   };
 }

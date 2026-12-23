@@ -82,6 +82,11 @@ function normalizeSession(raw: unknown): Session | null {
           restSec: numberOrNull(ex.restSec) ?? undefined,
           note: stringOr(ex.note) || undefined,
           sets: normalizeSets(ex.sets),
+          ...(Array.isArray(ex.warmupPlan) ? {warmupPlan: ex.warmupPlan.slice(0,3).flatMap(row => {
+            const {weight,reps} = object(row);
+            return typeof weight === 'number' && Number.isFinite(weight) && weight > 0 &&
+              typeof reps === 'number' && Number.isInteger(reps) && reps > 0 ? [{weight,reps}] : [];
+          })} : {}),
           ...(Array.isArray(ex.warmups) ? { warmups: normalizeSets(ex.warmups).filter(set => set.done) } : {}),
         };
       })
