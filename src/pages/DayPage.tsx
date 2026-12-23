@@ -19,7 +19,7 @@ import {
   formatClock,
 } from '../lib/date';
 import { tapHaptic, unlockAudio } from '../lib/feedback';
-import { RestAlert } from '../components/RestAlert';
+import { RestAlert, useRestScreenLock } from '../components/RestAlert';
 import { uid } from '../lib/id';
 import { setDayChoice } from '../lib/actions';
 import {
@@ -391,6 +391,7 @@ export function DayPage({ source, date, today, navigate }: DayPageProps) {
   const canLeave = plan?.kind === 'routine' && !trained && !started && !leave;
 
   const restRemaining = restTimer ? Math.max(0, restTimer.deadline - restTick) : 0;
+  useRestScreenLock(restRemaining > 0);
   const restProgress = restTimer ? Math.max(0, Math.min(1, restRemaining / (restTimer.duration * 1000))) : 0;
 
   const hasAnyLocal = sessions.length > 0;

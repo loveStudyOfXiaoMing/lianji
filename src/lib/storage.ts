@@ -116,6 +116,7 @@ export function hydrateState(raw: unknown): AppState | null {
     goalWeight: numberOrNull(settings.goalWeight),
     restSec: Math.max(15, Math.min(600, Number(settings.restSec) || 90)),
     restSound: settings.restSound !== false,
+    restKeepAwake: settings.restKeepAwake === true,
     deepseek: {
       apiKey: stringOr(deepseek.apiKey),
       model: stringOr(deepseek.model, 'deepseek-chat'),

@@ -16,7 +16,7 @@ import { routeToPath, type AppRoute } from '../routes';
 import { areaStyle } from '../constants';
 import { formatClock } from '../lib/date';
 import { tapHaptic, unlockAudio } from '../lib/feedback';
-import { RestAlert } from '../components/RestAlert';
+import { RestAlert, useRestScreenLock } from '../components/RestAlert';
 import { getExerciseGuide, type ExerciseGuide } from '../lib/exerciseGuides';
 import { locateCurrentSet, restSecondsFor } from '../lib/guided';
 import {
@@ -73,6 +73,7 @@ function readSavedRun(sessionId: string, setId?: string): RunState | null {
     if (!raw) return null;
     const saved = JSON.parse(raw) as Partial<RunState>;
     const draft = saved.draft;
+    if (saved.phase === 'ready' && saved.reminder === true) return { ...freshRun(), reminder: true };
     if (saved.phase === 'logging' && draft && draft.id === setId && Number.isFinite(draft.endedAt)
       && (draft.weight === null || Number.isFinite(draft.weight))
       && (draft.reps === null || Number.isInteger(draft.reps))) {
@@ -190,6 +191,7 @@ function GuidedWorkout({
   const restMs = restSecondsFor(current?.exercise, state.settings.restSec) * 1000;
   const loggingRest = run.draft ? Math.max(0, run.draft.endedAt + restMs - now) : 0;
   const loggingAlert = phase === 'logging' && !lastSet && !loggingRest && !run.draft?.acknowledged;
+  useRestScreenLock(phase === 'rest' || (phase === 'logging' && !lastSet && loggingRest > 0));
   const progress = totalSets > 0 ? doneSets / totalSets : 0;
   const isToday = session.date === today;
   const exitPath = origin?.name === 'calendar' ? `/calendar/${session.date}`
@@ -216,10 +218,12 @@ function GuidedWorkout({
     const timer = window.setInterval(tick, phase === 'ready' ? 1000 : 250);
     document.addEventListener('visibilitychange', tick);
     window.addEventListener('focus', tick);
+    window.addEventListener('pageshow', tick);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', tick);
       window.removeEventListener('focus', tick);
+      window.removeEventListener('pageshow', tick);
     };
   }, [phase]);
 
@@ -231,7 +235,7 @@ function GuidedWorkout({
   useEffect(() => {
     const key = runStorageKey(session.id);
     try {
-      if (phase === 'ready' || phase === 'complete') {
+      if ((phase === 'ready' && !run.reminder) || phase === 'complete') {
         sessionStorage.removeItem(key);
       } else {
         sessionStorage.setItem(key, JSON.stringify(run));
@@ -261,6 +265,7 @@ function GuidedWorkout({
 
   const finishSet = () => {
     if (!current || phase !== 'working') return;
+    if (state.settings.restSound) unlockAudio();
     const endedAt = Date.now();
     const { id, weight, reps } = current.set;
     setNow(endedAt);

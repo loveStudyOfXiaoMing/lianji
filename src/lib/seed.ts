@@ -10,6 +10,7 @@ export function createInitialState(now: Date = new Date()): AppState {
       goalWeight: null,
       restSec: 90,
       restSound: true,
+      restKeepAwake: false,
       deepseek: {
         apiKey: '',
         model: 'deepseek-chat',

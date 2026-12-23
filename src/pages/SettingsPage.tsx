@@ -154,7 +154,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
                 <div className="settings-row rest-sound">
                   <span className="settings-row-copy">
                     <strong>休息结束提示音</strong>
-                    <small>关闭声音后仍有网页弹窗</small>
+                    <small>静音时也会在训练页弹窗</small>
                   </span>
                   <button type="button" className="text-btn" onClick={playRestChime}>试听</button>
                   <button type="button" className="sound-switch" role="switch" aria-label="休息结束提示音"
@@ -163,6 +163,17 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
                       ...prev, settings: { ...prev.settings, restSound: !prev.settings.restSound },
                     }))} />
                 </div>
+                {'wakeLock' in navigator && <div className="settings-row rest-sound">
+                  <span className="settings-row-copy">
+                    <strong>休息时保持亮屏</strong>
+                    <small>仅限前台，低电量模式可能受限</small>
+                  </span>
+                  <button type="button" className="sound-switch" role="switch" aria-label="休息时保持亮屏"
+                    aria-checked={!!state.settings.restKeepAwake}
+                    onClick={() => setState(prev => ({
+                      ...prev, settings: { ...prev.settings, restKeepAwake: !prev.settings.restKeepAwake },
+                    }))} />
+                </div>}
             </div>
           </section>
 

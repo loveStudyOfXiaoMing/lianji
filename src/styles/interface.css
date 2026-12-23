@@ -448,11 +448,25 @@ body:has(.workout-page) { background:#060709; }
  .workout-page .workout-controls.card,.workout-page .workout-rest-actions { background:#24272c; }
 }
 
-.rest-alert { display:flex; align-items:center; gap:12px; margin:4px 0 24px; padding:18px 16px; background:#ffffffa6; border-radius:18px; }
-.rest-alert svg { color:var(--blue); flex:none; }
-.rest-alert strong { font-size:17px; font-weight:550; }
-.rest-alert + .sheet-actions { padding-bottom:var(--safe-bottom); }
-.rest-alert + .sheet-actions .btn { flex:1; min-height:48px; padding-inline:6px; font-size:15px; }
+.rest-popup {
+  position:fixed; inset:0; margin:auto; padding:28px 16px 16px; width:min(344px,calc(100% - 32px));
+  max-height:calc(100dvh - 44px); overflow:auto; text-align:center; color:var(--ink);
+  background:#f4f8ffec; backdrop-filter:blur(32px) saturate(155%); -webkit-backdrop-filter:blur(32px) saturate(155%);
+  border:1px solid #fffc; border-radius:30px; box-shadow:0 18px 72px #030c213d;
+}
+.rest-popup::backdrop { background:#060b187a; }
+.rest-popup > svg { color:var(--blue); margin:0 auto; }
+.rest-popup h2 { margin:12px 0 6px; font-size:23px; font-weight:600; }
+.rest-popup p { margin:0 4px 24px; color:#465568; font-size:16px; line-height:1.55; overflow-wrap:anywhere; }
+.rest-popup-close { position:absolute; right:8px; top:8px; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:#43536b; }
+.rest-popup-close:focus-visible { outline:2px solid var(--blue); outline-offset:-4px; }
+.rest-popup-actions { display:flex; gap:8px; }
+.rest-popup-actions .btn { flex:1; min-height:48px; padding-inline:4px; font-size:15px; }
+@media(prefers-reduced-transparency:reduce) { .rest-popup { background:#f4f8ff; } }
+@media(prefers-reduced-motion:no-preference) {
+  .rest-popup[open] { animation:rest-popup-in .24s cubic-bezier(.2,.8,.25,1); }
+  @keyframes rest-popup-in { from { opacity:0; transform:scale(.94); } }
+}
 .settings-page .rest-sound { gap:10px; }
 .rest-sound .text-btn { min-height:44px; font-size:14px; flex:none; }
 .sound-switch { flex:none; width:50px; height:44px; position:relative; }

@@ -1,13 +1,19 @@
 // Run against a local preview with the same Playwright environment as check-ui.cjs.
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {chromium, webkit, devices} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 
 async function verifyAlerts(p) {
   const btn = name => p.getByRole('button', { name, exact: true }).first().click();
   const click = selector => p.locator(selector).first().click();
-  const snap = name => p.screenshot({ path: 'test-results/' + name + '.png', animations: 'disabled' });
+  const snap = name => p.screenshot({ path: 'test-results/' + name + '.png', animations: 'disabled', scale:'css' });
   await p.addInitScript(state => {
+    window.locks = 0
+    Object.defineProperty(navigator, 'wakeLock', {value:{request:async()=>{
+      window.locks++
+      return {released:false,async release(){if(!this.released)window.locks--;this.released=true}}
+    }}})
     if (localStorage.getItem('lianji.state.v1')) return;
+    state.settings.restKeepAwake = true
     state.schedule.anchor = new Date().toLocaleDateString('sv-SE');
     localStorage.setItem('lianji.state.v1', JSON.stringify(state));
   }, require('./sample-state.json'));
@@ -16,17 +22,40 @@ async function verifyAlerts(p) {
   await p.clock.install()
   const monitor=()=>p.evaluate(()=>{
     window.tones=[]
+    if (!window.OscillatorNode) return
     const play=OscillatorNode.prototype.start
     OscillatorNode.prototype.start=function(t){window.tones.push([this.frequency.value,this.context.state]);return play.call(this,t)}
   })
   await monitor()
-  const count=async n=>{await p.waitForTimeout(180);const tones=await p.evaluate(()=>window.tones);console.log(n,tones.length,tones.at(-1));assert.equal(tones.length,2*n)}
+  const count=async n=>{
+    await p.waitForTimeout(180)
+    const tones=await p.evaluate(()=>window.tones)
+    if (await p.evaluate(()=>!window.OscillatorNode)) {
+      assert.equal(tones.length,0)
+      console.log('Web Audio unavailable, checking visual reminders only')
+      return
+    }
+    assert.equal(tones.length,2*n)
+  }
   const alert=async()=>await p.getByRole("dialog",{name:"休息结束"}).waitFor()
   await btn("开始训练");await btn("开始本组");await btn("结束本组");await btn("确认记录")
   await p.waitForSelector(".is-rest")
+  await p.waitForFunction(()=>window.locks===1)
+  await p.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true})
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
   await p.clock.setSystemTime(new Date(await p.evaluate(()=>Date.now()+151000)))
-  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+  await p.evaluate(()=>window.dispatchEvent(new Event('pageshow')))
+  await p.waitForSelector('.is-ready')
+  await count(0)
+  assert.equal(await p.locator('dialog[open]').count(),0)
+  await p.evaluate(()=>{
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
   await alert();await count(1);await snap("restDialog")
+  assert.equal(await p.evaluate(()=>window.locks),0)
   await btn("再休息 30 秒");await p.waitForSelector(".is-rest")
   await p.clock.fastForward(31000);await alert();await count(2)
   await btn("开始下一组");await btn("结束本组")
@@ -46,13 +75,17 @@ async function verifyAlerts(p) {
   await click(".bottom-nav-item:first-child");await btn("继续训练")
   await btn("开始本组");await btn("结束本组");await btn("确认记录")
   await p.clock.fastForward(160000);await alert();await count(0);console.log("muted ok")
+  await p.reload();await alert();await btn('关闭')
+  await p.reload();await p.waitForSelector('.is-ready')
+  assert.equal(await p.locator('dialog[open]').count(),0)
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  const iphone = process.env.TEST_WEBKIT === '1';
+  const browser = iphone ? await webkit.launch() : await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
-    const page = await browser.newPage({ viewport: {width:390, height:844}, reducedMotion:'reduce' });
-    page.setDefaultTimeout(5000);
+    const page = await browser.newPage({ ...(iphone ? devices['iPhone 13'] : {}), viewport: {width:390, height:844}, reducedMotion:'reduce' });
+    page.setDefaultTimeout(15000);
     page.on('pageerror', err => { console.error(err); process.exitCode = 1; });
     await verifyAlerts(page);
   } finally {

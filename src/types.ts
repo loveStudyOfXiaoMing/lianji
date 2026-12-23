@@ -120,6 +120,7 @@ export interface AppSettings {
   goalWeight: number | null;
   restSec: number;
   restSound: boolean;
+  restKeepAwake?: boolean;
   deepseek: DeepSeekSettings;
 }
 
