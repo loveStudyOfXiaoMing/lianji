@@ -75,7 +75,7 @@ export function WeightSheet({ open, onClose, date }: WeightSheetProps) {
       open={open}
       onClose={onClose}
       title={existing ? '更新体重' : '记录体重'}
-      eyebrow="BODY WEIGHT"
+
       size="auto"
     >
       <form className="form-stack" onSubmit={submit}>

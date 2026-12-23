@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 320" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#48a9c1"/><stop offset=".48" stop-color="#abe3d4"/><stop offset=".8" stop-color="#ffdfad"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#fff2c6"/><stop offset="1" stop-color="#fff2c6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ridge" x2=".12" y2="1">
+      <stop stop-color="#338998"/><stop offset="1" stop-color="#8ccbbf"/>
+    </linearGradient>
+    <linearGradient id="near" x2=".4" y2="1">
+      <stop stop-color="#136676"/><stop offset="1" stop-color="#459994"/>
+    </linearGradient>
+    <linearGradient id="base" x2=".15" y2="1">
+      <stop stop-color="#155567"/><stop offset="1" stop-color="#072f41"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1000v320H0z"/>
+  <ellipse fill="url(#haze)" cx="593" cy="141" rx="320" ry="160"/>
+  <path fill="#93c9c1" d="M0 140L350 96l38 22 28-6 20 10 28-3 58 27 28-8 12 2 23-9 16 7 44-29 12 1 31-18 50 18 34-10 106 22 122-67v265H0Z"/>
+  <path fill="url(#ridge)" d="M0 72l238 34 29-26 39 14 17-1 26 20 25 5 61 41 30 9 54 5 72-17 47-20 29-4 66-39 20-6 43-35 17 4 23 19 30 9 18-3 116 39v200H0Z"/>
+  <path fill="#ceebe0" opacity=".53" d="M691 119l42-26 20-6 43-35 17 4 23 19 30 9-37-5-21-13-7 6-6-9-14 21 1-11-23 23-14-1z"/>
+  <path fill="url(#near)" d="M0 82l238 37 56 25 36 2 54 25 58 9 36 13 35 3 86 28 401-36v132H0z"/>
+  <path fill="url(#near)" d="M240 320l133-54 97-24 67-30 23-3 61-27 51-7 58-18 30 1 50-21 38-4 88-48 64-11v246z"/>
+  <path fill="#166477" d="M0 85l200 29 130 73 70 13 73 32 94 18 98 42 335 28H0z"/>
+  <path fill="url(#base)" d="M355 320c128-17 148-57 232-69 58-9 73-39 154-47s93-35 152-40l107-33v189z"/>
+  <path fill="url(#base)" d="M0 130l200 44 138 66 63 12 122 43 123 25H0Z"/>
+  <path fill="none" stroke="#185965" stroke-width="2" stroke-linecap="round" d="M470 78q6-1 10 4 2-6 9-8m11-18q5 0 8 4 2-5 7-6m-58 9q4 0 7 3 2-4 6-4"/>
+</svg>

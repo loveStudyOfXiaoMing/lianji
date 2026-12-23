@@ -128,7 +128,7 @@ export function DeepSeekSheet({ open, onClose }: DeepSeekSheetProps) {
   };
 
   return (
-    <Sheet open={open} onClose={onClose} eyebrow="DEEPSEEK · BYOK" title="DeepSeek 智能辅助" size="tall">
+    <Sheet open={open} onClose={onClose} title="DeepSeek 智能辅助" size="tall">
       <form className="form-stack" onSubmit={submit}>
         <div className="ds-intro">
           <span className="ds-logo"><KeyRound size={22} /></span>
@@ -232,7 +232,7 @@ export function DeepSeekSheet({ open, onClose }: DeepSeekSheetProps) {
             />
           </div>
         </div>
-        <p className="field-hint">日常复盘和动作推荐推荐 deepseek-chat（快、便宜）；deepseek-reasoner 会多花一点时间做推理。</p>
+        <p className="field-hint">日常复盘和动作推荐可用 deepseek-chat，深度推理可选 deepseek-reasoner。</p>
 
         {error && <div className="form-error-box" role="alert"><CircleAlert size={17} /><span>{error}</span></div>}
         {testResult && (

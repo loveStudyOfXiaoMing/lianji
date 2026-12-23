@@ -1,11 +1,5 @@
-import {
-  CalendarDays,
-  ChartNoAxesColumnIncreasing,
-  House,
-  Settings2,
-} from 'lucide-react';
 import { Brand } from './Brand';
-import { activeNavKey } from './BottomNav';
+import { activeNavKey, NAV_ITEMS } from './BottomNav';
 import type { AppRoute } from '../routes';
 
 interface TopBarProps {
@@ -13,13 +7,6 @@ interface TopBarProps {
   navigate: (path: string) => void;
   avatarText: string;
 }
-
-const NAV_ITEMS = [
-  { key: 'today' as const, label: '今天', path: '/today', icon: House },
-  { key: 'calendar' as const, label: '日历', path: '/calendar', icon: CalendarDays },
-  { key: 'trends' as const, label: '趋势', path: '/trends', icon: ChartNoAxesColumnIncreasing },
-  { key: 'settings' as const, label: '设置', path: '/settings', icon: Settings2 },
-];
 
 export function TopBar({ route, navigate, avatarText }: TopBarProps) {
   const active = activeNavKey(route);

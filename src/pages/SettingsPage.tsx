@@ -8,8 +8,6 @@ import {
   CalendarDays,
   ChevronRight,
   Download,
-  Dumbbell,
-  Plus,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -28,8 +26,7 @@ import {
 } from '../lib/date';
 import { useFitness } from '../store';
 import type { AppState } from '../types';
-import { ConfirmSheet, Sheet } from '../components/Sheet';
-import { CycleEditorSheet } from '../components/CycleEditorSheet';
+import { ConfirmSheet } from '../components/Sheet';
 import { DeepSeekSheet } from '../components/DeepSeekSheet';
 import { ProfileSheet } from '../components/ProfileSheet';
 
@@ -52,8 +49,6 @@ function isRunningStandalone(): boolean {
 export function SettingsPage({ today, navigate }: SettingsPageProps) {
   const { state, setState, notify } = useFitness();
   const [profileOpen, setProfileOpen] = useState(false);
-  const [cycleOpen, setCycleOpen] = useState(false);
-  const [routineListOpen, setRoutineListOpen] = useState(false);
   const [deepSeekOpen, setDeepSeekOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [pendingImport, setPendingImport] = useState<AppState | null>(null);
@@ -135,21 +130,17 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
   return (
     <div className="page settings-page">
       <header className="page-intro">
-        <p className="eyebrow">SETTINGS · 你的节奏</p>
-        <h1>把练迹，调成你的样子。</h1>
-        <p className="page-sub">数据默认只留在这台设备。没有账号，没有追踪。</p>
+        <h1>设置</h1>
       </header>
 
       <div className="settings-grid">
         <div className="settings-col">
           <section className="profile-card">
-            <span className="profile-ghost" aria-hidden="true">ME</span>
             <div className="profile-top">
               <div className="profile-avatar">{initial}</div>
               <div className="profile-copy">
-                <p className="eyebrow">MY RHYTHM</p>
                 <h2>{state.settings.name.trim() || '训练者'}</h2>
-                <p>从 {shortDate(state.schedule.anchor)} 开始，按自己的节奏记录。</p>
+                <p>{shortDate(state.schedule.anchor)} 开始训练</p>
               </div>
               <button type="button" className="profile-edit" onClick={() => setProfileOpen(true)}>
                 <UserRound size={16} />
@@ -166,24 +157,15 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
           <section className="card settings-block">
             <div className="section-heading">
               <div>
-                <p className="eyebrow">TRAINING SYSTEM</p>
                 <h2>训练设置</h2>
               </div>
             </div>
             <div className="settings-list">
-              <button type="button" className="settings-row" onClick={() => setCycleOpen(true)}>
+              <button type="button" className="settings-row" onClick={() => navigate('/settings/plan')}>
                 <span className="settings-row-icon"><CalendarDays size={20} /></span>
                 <span className="settings-row-copy">
-                  <strong>周期安排</strong>
+                  <strong>训练计划</strong>
                   <small>{cycleText} · {state.schedule.cycle.length} 天一轮</small>
-                </span>
-                <ChevronRight size={18} />
-              </button>
-              <button type="button" className="settings-row" onClick={() => setRoutineListOpen(true)}>
-                <span className="settings-row-icon"><Dumbbell size={20} /></span>
-                <span className="settings-row-copy">
-                  <strong>训练模板</strong>
-                  <small>{state.routines.length} 个模板 · {state.routines.reduce((sum, routine) => sum + routine.exercises.length, 0)} 个动作</small>
                 </span>
                 <ChevronRight size={18} />
               </button>
@@ -191,7 +173,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
                 <span className="settings-row-icon"><Timer size={20} /></span>
                 <span className="settings-row-copy">
                   <strong>默认组间休息</strong>
-                  <small>没有单独设置的动作会使用这个时间</small>
+                  <small>用于未单独设置的动作</small>
                 </span>
                 <span className="settings-row-value">{state.settings.restSec} 秒</span>
                 <ChevronRight size={18} />
@@ -202,7 +184,6 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
           <section className="card settings-block">
             <div className="section-heading">
               <div>
-                <p className="eyebrow">INTELLIGENCE</p>
                 <h2>智能辅助</h2>
               </div>
             </div>
@@ -219,7 +200,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
                       ? `已配置 · ${deepSeekModelLabel}`
                       : '按需生成复盘，或推荐模板动作'}
                   </small>
-                  <span className="integration-tag">BYOK · 密钥仅存本机</span>
+                  <span className="integration-tag">{deepSeekConfigured ? '已配置 · 密钥仅存本机' : '未配置'}</span>
                 </span>
                 <ChevronRight size={18} />
               </button>
@@ -231,13 +212,12 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
           <section className="card settings-block">
             <div className="section-heading">
               <div>
-                <p className="eyebrow">YOUR DATA</p>
                 <h2>数据与隐私</h2>
               </div>
               <span className="local-priority"><ShieldCheck size={15} />本地优先</span>
             </div>
             <p className="settings-note">
-              训练、模板、周期、体重和 AI 复盘默认只保存在当前浏览器。清除 Safari 网站数据或换设备时会丢失，所以请偶尔导出一份备份。
+              训练、模板、体重和复盘仅保存在当前浏览器。换设备或清理浏览器数据前，请先导出备份。
             </p>
             <div className="data-actions">
               <button type="button" className="data-action-btn" onClick={exportBackup}>
@@ -273,7 +253,6 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
             <div className="install-card-copy">
               <span className="install-icon"><Smartphone size={23} /></span>
               <div>
-                <p className="eyebrow">INSTALL ON IPHONE</p>
                 <h2>{standalone ? '已经在主屏幕里运行' : '把它放到 iPhone 主屏幕'}</h2>
                 <p>
                   {standalone
@@ -296,8 +275,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
           <section className="card settings-block quick-help-card">
             <div className="section-heading">
               <div>
-                <p className="eyebrow">GOOD TO KNOW</p>
-                <h2>几个小细节</h2>
+                <h2>使用说明</h2>
               </div>
               <BookOpen size={19} className="heading-icon" />
             </div>
@@ -305,74 +283,19 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
               <li><strong>请假不会“吃掉”训练：</strong>请假当天不消耗周期位置，后面的训练和休息日整体顺延一天；取消请假自动恢复。</li>
               <li><strong>换模板只改一天：</strong>周期保持不变，适合今天器械被占或状态想换个练法。</li>
               <li><strong>勾选即保存：</strong>每改一次重量、次数或完成状态都会自动保存到本机；全组完成时会记录完成时间。</li>
-              <li><strong>组间计时：</strong>完成一组后自动开始休息计时；锁屏回来会按真实时间继续，不会把休息“暂停”。</li>
-              <li><strong>动作怎么练：</strong>训练时点动作名，可查看这个动作的中文步骤、器械和目标肌群。</li>
+              <li><strong>练后记录：</strong>点「结束本组」开始休息，核对实际重量和次数后点「确认记录」，本组才计入统计。</li>
+              <li><strong>动作怎么练：</strong>训练时点「怎么练」，可查看这个动作的中文步骤、器械和目标肌群。</li>
             </ul>
           </section>
 
           <footer className="settings-footer">
             <span>练迹 · LIANJI · v{APP_VERSION}</span>
-            <span>把每一次发力，都算数。</span>
           </footer>
         </div>
       </div>
 
       <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
-      <CycleEditorSheet open={cycleOpen} onClose={() => setCycleOpen(false)} today={today} />
       <DeepSeekSheet open={deepSeekOpen} onClose={() => setDeepSeekOpen(false)} />
-
-      <Sheet
-        open={routineListOpen}
-        onClose={() => setRoutineListOpen(false)}
-        eyebrow="ROUTINE TEMPLATES"
-        title="训练模板"
-        size="tall"
-      >
-        <p className="sheet-lead">模板只规定动作、组数和目标；每一天实际练的重量与次数会单独保存，不会互相覆盖。</p>
-        {state.routines.length === 0 ? (
-          <div className="empty-panel small-empty card">
-            <p>还没有模板。新建一个，再把动作放进去。</p>
-          </div>
-        ) : (
-          <div className="routine-template-list">
-            {state.routines.map((routine) => {
-              const routineStyle = areaStyle(routine.area);
-              const sets = routine.exercises.reduce((sum, exercise) => sum + exercise.targetSets, 0);
-              return (
-                <button
-                  type="button"
-                  className="routine-template-row"
-                  key={routine.id}
-                  onClick={() => {
-                    setRoutineListOpen(false);
-                    navigate(`/settings/routines/${encodeURIComponent(routine.id)}`);
-                  }}
-                >
-                  <span className="routine-template-mark" style={{ background: routineStyle.soft, color: routineStyle.ink }}>
-                    {routineStyle.short}
-                  </span>
-                  <span className="routine-template-copy">
-                    <strong>{routine.name}</strong>
-                    <small>{routine.exercises.length} 个动作 · {sets} 组 · {routineStyle.full}</small>
-                  </span>
-                  <span className="routine-template-edit">编辑 <ChevronRight size={15} /></span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <button
-          type="button"
-          className="btn btn-primary btn-block routine-add-btn"
-          onClick={() => {
-            setRoutineListOpen(false);
-            navigate('/settings/routines/new');
-          }}
-        >
-          <Plus size={18} />
-          新建训练模板
-        </button>
-      </Sheet>
 
       <ConfirmSheet
         open={pendingImport !== null}

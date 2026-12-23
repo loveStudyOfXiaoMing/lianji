@@ -1,39 +1,27 @@
 import {
   useEffect,
-  useMemo,
-  useRef,
   useState,
 } from 'react';
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   CalendarOff,
-  Check,
   CircleCheckBig,
   MoonStar,
   Plus,
   Scale,
-  Sparkles,
   Timer,
   X,
 } from 'lucide-react';
-import { areaStyle, HERO_LINES, RECOVERY_TIPS } from '../constants';
+import { areaStyle } from '../constants';
 import {
-  addDays,
   dateWithWeekday,
   formatClock,
-  greeting,
-  shortDate,
-  startOfWeek,
-  weekdayFull,
-  weekdayShort,
 } from '../lib/date';
 import { playRestChime, tapHaptic, unlockAudio } from '../lib/feedback';
 import { uid } from '../lib/id';
 import { setDayChoice } from '../lib/actions';
 import {
-  cycleDayNumber,
   planForDate,
 } from '../lib/schedule';
 import {
@@ -43,18 +31,11 @@ import {
   doneSetCount,
   hasDoneSets,
   isSessionComplete,
-  sessionVolume,
-  sessionVolumeLabel,
   totalSetCount,
   withSetUpdated,
 } from '../lib/session';
 import {
   hasTrainingOn,
-  latestWeighIn,
-  planFor,
-  sessionsOn,
-  weightGoalText,
-  weightRangeStats,
 } from '../lib/stats';
 import { useFitness } from '../store';
 import type { ExerciseLog, RoutineExercise, Session, SetLog } from '../types';
@@ -62,13 +43,13 @@ import { ConfirmSheet } from '../components/Sheet';
 import { ExerciseBlock } from '../components/ExerciseBlock';
 import { ExercisePicker } from '../components/ExercisePicker';
 import { LeaveSheet } from '../components/LeaveSheet';
-import { ProgressRing } from '../components/ProgressRing';
+import { useWorkoutEntry } from '../lib/useWorkoutEntry';
 import { RoutinePickerSheet } from '../components/RoutinePickerSheet';
-import { WeightDelta } from '../components/Charts';
 import { WeightSheet } from '../components/WeightSheet';
 import { ExerciseGuideSheet } from '../components/ExerciseGuideSheet';
 
 interface DayPageProps {
+  source?: 'calendar' | 'trends';
   date: string;
   today: string;
   navigate: (path: string) => void;
@@ -89,32 +70,15 @@ function recalculateCompletion(session: Session, now: number): Session {
   };
 }
 
-export function DayPage({ date, today, navigate }: DayPageProps) {
+export function DayPage({ source, date, today, navigate }: DayPageProps) {
   const { state, setState, notify } = useFitness();
   const isToday = date === today;
   const isFuture = date > today;
   const isPast = date < today;
 
-  const plan = planFor(state, date);
-  const planRoutine =
-    plan?.kind === 'routine' ? state.routines.find((routine) => routine.id === plan.routineId) : undefined;
-  const sessions = sessionsOn(state.sessions, date);
-  const localSessions = sessions;
+  const { plan, routine: planRoutine, sessions, complete: fullyDone, canStart, started, startWorkout } = useWorkoutEntry(date, navigate);
   const trained = hasTrainingOn(state.sessions, date);
   const leave = state.schedule.leaves[date];
-  const hasDone = sessions.some(hasDoneSets);
-
-  const fullyDone = localSessions.length > 0 && localSessions.every(isSessionComplete);
-  const mode: 'done' | 'leave' | 'routine' | 'rest' | 'none' = fullyDone
-    ? 'done'
-    : leave && !trained
-      ? 'leave'
-      : planRoutine
-        ? 'routine'
-        : plan
-          ? 'rest'
-          : 'none';
-
   const [weightOpen, setWeightOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [routinePickerOpen, setRoutinePickerOpen] = useState(false);
@@ -124,32 +88,12 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
   const [restTick, setRestTick] = useState(Date.now());
   const [celebrateKey, setCelebrateKey] = useState(0);
   const [guideName, setGuideName] = useState<string | null>(null);
-  const scrolledOnMount = useRef(false);
-
-  const cycleDay = cycleDayNumber(state.schedule, date);
-  const style = areaStyle(planRoutine?.area ?? 'other');
-  const weekStart = startOfWeek(date);
 
   const plannedSets =
-    localSessions.length > 0
-      ? localSessions.reduce((sum, session) => sum + totalSetCount(session), 0)
+    sessions.length > 0
+      ? sessions.reduce((sum, session) => sum + totalSetCount(session), 0)
       : planRoutine?.exercises.reduce((sum, exercise) => sum + exercise.targetSets, 0) ?? 0;
-  const localDoneSets = localSessions.reduce((sum, session) => sum + doneSetCount(session), 0);
-  const allDoneSets = sessions.reduce((sum, session) => sum + doneSetCount(session), 0);
-  const allVolume = sessions.reduce((sum, session) => sum + sessionVolume(session), 0);
-  const progress = fullyDone
-    ? 1
-    : plannedSets > 0
-      ? Math.min(1, localDoneSets / plannedSets)
-      : 0;
-  const percent = Math.round(progress * 100);
-
-  const latestWeight = latestWeighIn(state.weighIns);
-  const weightChange = weightRangeStats(state.weighIns, 30, today);
-  const goalText = latestWeight
-    ? weightGoalText(latestWeight.weight, state.settings.goalWeight)
-    : null;
-
+  const localDoneSets = sessions.reduce((sum, session) => sum + doneSetCount(session), 0);
   /** “今天”的安排在打开页面时落成一份本地草稿，这样勾选、改重量、加动作都有地方保存。 */
   useEffect(() => {
     if (!isToday || isFuture) return;
@@ -172,13 +116,6 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
       };
     });
   }, [isToday, isFuture, leave, trained, plan, sessions, date, setState]);
-
-  useEffect(() => {
-    if (scrolledOnMount.current) return;
-    scrolledOnMount.current = true;
-    // 从其它页面通过 hash 跳到某一天时，回到顶部而不是延续上一个页面的滚动位置。
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [date]);
 
   useEffect(() => {
     if (!restTimer) return;
@@ -219,47 +156,6 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
         duration: current.duration + seconds,
       };
     });
-  };
-
-  const openGuidedWorkout = () => {
-    const now = Date.now();
-    const pending = localSessions.find((session) => !isSessionComplete(session));
-    if (pending) {
-      if (!pending.startedAt) {
-        setState((prev) => ({
-          ...prev,
-          sessions: prev.sessions.map((session) =>
-            session.id === pending.id && !session.startedAt
-              ? { ...session, startedAt: now, updatedAt: now }
-              : session,
-          ),
-        }));
-      }
-      navigate(`/workout/${encodeURIComponent(pending.id)}`);
-      return;
-    }
-    const session = planRoutine
-      ? createSessionFromRoutine(planRoutine, date, now)
-      : createFreestyleSession(date, now);
-    session.startedAt = now;
-    setState((prev) => ({ ...prev, sessions: [...prev.sessions, session] }));
-    navigate(`/workout/${encodeURIComponent(session.id)}`);
-  };
-
-  const startExtraSession = () => {
-    const now = Date.now();
-    setState((prev) => {
-      const routine = planRoutine ?? undefined;
-      const session = routine
-        ? createSessionFromRoutine(routine, date, now)
-        : createFreestyleSession(date, now);
-      return { ...prev, sessions: [...prev.sessions, session] };
-    });
-    notify('已新建一场本机训练，慢慢记录', 'success');
-    window.setTimeout(
-      () => document.getElementById('session-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-      60,
-    );
   };
 
   const handleRestDayPick = (routineId: string | null) => {
@@ -326,7 +222,10 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
       ...prev,
       sessions: prev.sessions.map((session) => (session.id === sessionId ? updated : session)),
     }));
-    if (!nextDone) return;
+    if (!nextDone) {
+      setRestTimer(null);
+      return;
+    }
     tapHaptic(10);
     if (!wasComplete && isSessionComplete(updated)) {
       setRestTimer(null);
@@ -334,7 +233,7 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
       notify('训练完成，做得漂亮！', 'success');
       return;
     }
-    if (!isSessionComplete(updated)) {
+    if (isToday && !isSessionComplete(updated)) {
       startRest(exercise?.restSec ?? state.settings.restSec, '组间休息');
     }
   };
@@ -424,7 +323,9 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
   ) => {
     const sessionId = pickerSessionId;
     if (!sessionId) return;
-    const current = state.sessions.find((session) => session.id === sessionId);
+    const current = sessionId === 'new'
+      ? { ...createFreestyleSession(date), exercises: [] }
+      : state.sessions.find(session => session.id === sessionId);
     if (!current) return;
     const template: RoutineExercise =
       'targetSets' in picked
@@ -467,7 +368,8 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
     );
     setState((prev) => ({
       ...prev,
-      sessions: prev.sessions.map((session) => (session.id === sessionId ? updated : session)),
+      sessions: sessionId === 'new' ? [...prev.sessions, updated]
+        : prev.sessions.map(session => session.id === sessionId ? updated : session),
     }));
     notify(`已添加「${exercise.name}」`, 'success');
     setPickerSessionId(null);
@@ -483,515 +385,221 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
     }));
   };
 
-  const heroTitle =
-    mode === 'done'
-      ? isToday
-        ? '今天，练得漂亮。'
-        : '这天，练得漂亮。'
-      : mode === 'leave'
-        ? '请个假，节奏不丢。'
-        : mode === 'routine' && planRoutine
-          ? HERO_LINES[planRoutine.area]
-          : mode === 'none'
-            ? '这一天，还没有排期。'
-            : '休息，也是训练。';
-  const heroEyebrow =
-    mode === 'done'
-      ? isToday
-        ? 'TODAY · COMPLETED'
-        : 'COMPLETED'
-      : mode === 'leave'
-        ? 'OFF · AUTO RESCHEDULE'
-        : mode === 'routine'
-          ? `${isToday ? 'TODAY' : isFuture ? 'UPCOMING' : 'PLAN'} · ${style.label}日`
-          : mode === 'none'
-            ? 'NO PLAN'
-            : `${isToday ? 'TODAY' : 'PLAN'} · REST DAY`;
-  const heroGhost =
-    mode === 'done'
-      ? 'DONE'
-      : mode === 'leave'
-        ? 'OFF'
-        : mode === 'routine'
-          ? ({ chest: 'PUSH', back: 'PULL', shoulders: 'PRESS', legs: 'LOWER', arms: 'ARMS', core: 'CORE', glutes: 'GLUTES', cardio: 'CARDIO', other: 'TRAIN', mixed: 'TRAIN' } as Record<string, string>)[planRoutine?.area ?? 'other']
-          : mode === 'none'
-            ? 'FREE'
-            : 'REST';
-
-  const heroMeta =
-    mode === 'done'
-      ? `${allDoneSets} 组完成 · 容量 ${sessionVolumeLabel(allVolume)}`
-      : mode === 'leave'
-        ? `${leave?.reason ? `原因：${leave.reason} · ` : ''}后面的安排已自动顺延`
-        : mode === 'routine' && planRoutine
-          ? `${planRoutine.exercises.length} 个动作 · ${plannedSets} 组${localDoneSets > 0 ? ` · 已完成 ${localDoneSets} 组` : ''}`
-          : mode === 'none'
-            ? date < state.schedule.anchor
-              ? `周期从 ${state.schedule.anchor} 开始。试试直接补录一次训练。`
-              : '可以从设置里调整周期，或者直接补录一次训练。'
-            : '不安排力量训练，睡好、吃好、走一走。';
-
-  const canLeave =
-    !!plan &&
-    plan.kind === 'routine' &&
-    !hasTrainingOn(state.sessions, date) &&
-    !leave &&
-    !fullyDone;
-
-  const handleHeroAction = () => {
-    if (isFuture) return;
-    if (mode === 'routine' || mode === 'none') openGuidedWorkout();
-  };
-
-  const openAiTemplate = () => {
-    try {
-      sessionStorage.setItem('lianji.open-advisor', '1');
-    } catch {
-      // sessionStorage 不可用时，进入编辑页后仍可手动点「AI 推荐」。
-    }
-    navigate('/settings/routines/new');
-  };
+  const canLeave = plan?.kind === 'routine' && !trained && !started && !leave;
 
   const restRemaining = restTimer ? Math.max(0, restTimer.deadline - restTick) : 0;
   const restProgress = restTimer ? Math.max(0, Math.min(1, restRemaining / (restTimer.duration * 1000))) : 0;
 
-  const sideCards = (
-    <>
-      <section className="card weight-mini-card">
-        <div className="side-card-head">
-          <div>
-            <p className="eyebrow">BODY</p>
-            <h2>身体记录</h2>
-          </div>
-          <span className="side-icon"><Scale size={18} /></span>
-        </div>
-        {latestWeight ? (
-          <>
-            <div className="weight-mini-value">
-              <strong>{latestWeight.weight}<small> kg</small></strong>
-              <WeightDelta delta={weightChange.delta} />
-            </div>
-            <p>{shortDate(latestWeight.date)}记录{goalText ? ` · ${goalText}` : ' · 还没有设置目标体重'}</p>
-          </>
-        ) : (
-          <p className="side-empty">还没有体重记录。固定在晨起空腹时称重，趋势会更清楚。</p>
-        )}
-        <button type="button" className="btn btn-soft btn-small btn-block" onClick={() => setWeightOpen(true)}>
-          {latestWeight?.date === today ? '更新今天的体重' : '记录今天的体重'}
-        </button>
-      </section>
-
-      <section className="ai-mini-card">
-        <div className="ai-mini-orb"><Sparkles size={20} /></div>
-        <p className="eyebrow">DEEPSEEK REVIEW</p>
-        <h2>训练之外，<br />让数据替你复盘。</h2>
-        <p>只发送聚合训练摘要，不上传昵称或原始备注。</p>
-        <button type="button" className="ai-mini-link" onClick={() => navigate('/trends')}>
-          查看训练洞察
-          <ArrowRight size={16} />
-        </button>
-      </section>
-    </>
-  );
-
-  const hasAnyLocal = localSessions.length > 0;
-  const showPreview = !hasAnyLocal && !trained && !leave && mode === 'routine' && planRoutine;
-  const showRestCard = !hasAnyLocal && !trained && !leave && mode === 'rest';
-  const showLeaveCard = !hasAnyLocal && !trained && mode === 'leave';
-  const showNoneCard = !hasAnyLocal && !trained && !leave && mode === 'none';
-  const showSessionHeading = hasAnyLocal || (showPreview && !!planRoutine);
-  const previewSets = planRoutine?.exercises.reduce((sum, exercise) => sum + exercise.targetSets, 0) ?? 0;
+  const hasAnyLocal = sessions.length > 0;
+  const showPreview = !hasAnyLocal && !leave && !!planRoutine;
+  const showRestCard = !hasAnyLocal && !leave && plan?.kind === 'rest';
+  const showLeaveCard = !hasAnyLocal && !!leave;
+  const showNoneCard = !hasAnyLocal && !leave && !plan;
+  const showSessionHeading = hasAnyLocal || showPreview;
+  const calendar = source === 'calendar' || (!source && !isToday);
+  const backPath = source === 'trends' ? '/trends' : calendar ? `/calendar/${date}` : '/today';
+  const addAction = () => setPickerSessionId('new');
 
   return (
-    <div className="page day-page">
+    <div className="page day-page record-page">
       {celebrateKey > 0 && <ConfettiBurst burstKey={celebrateKey} />}
 
-      {isToday ? (
-        <header className="page-intro">
-          <p className="eyebrow">{greeting()} · {dateWithWeekday(today)}</p>
-          <h1>{state.settings.name ? `${greeting()}，${state.settings.name}。` : '今天，按你的节奏来。'}</h1>
-        </header>
-      ) : (
-        <div className="day-topline">
-          <button type="button" className="back-link" onClick={() => navigate('/calendar')}>
-            <ArrowLeft size={18} />
-            日历
-          </button>
-          <div>
-            <p className="eyebrow">{isFuture ? 'UPCOMING DAY' : 'BACKFILL DAY'}</p>
-            <h1>{dateWithWeekday(date)}</h1>
-          </div>
-          <span className="day-topline-spacer" />
+      <div className="day-topline">
+        <button type="button" className="back-link" onClick={() => navigate(backPath)}>
+          <ArrowLeft size={18} />
+          {source === 'trends' ? '趋势' : calendar ? '日历' : '今天'}
+        </button>
+        <div>
+          <p className="eyebrow">{isToday ? '今日记录' : isFuture ? '即将到来' : '历史记录'}</p>
+          <h1>{dateWithWeekday(date)}</h1>
         </div>
-      )}
+        <span className="day-topline-spacer" />
+      </div>
 
-      <section className={`hero-card hero-${mode}`}>
-        <span className="hero-ghost" aria-hidden="true">{heroGhost}</span>
-        <div className="hero-copy">
-          <p className="hero-eyebrow"><i />{heroEyebrow}</p>
-          <h2>{heroTitle}</h2>
-          <p className="hero-meta">{heroMeta}</p>
-          {mode === 'routine' && planRoutine && (
-            <div className="hero-actions">
-              {!isFuture ? (
-                <button type="button" className="hero-cta" onClick={handleHeroAction}>
-                  {localDoneSets > 0 ? '继续训练' : isPast ? '补录这天的训练' : '开始训练'}
-                  <ArrowDown size={16} />
-                </button>
-              ) : (
-                <span className="hero-hold">到当天再开始勾选</span>
-              )}
+      <main className="day-main" id="session-list">
+        {showSessionHeading && (
+          <section className="card record-summary">
+            <div>
+              <h2>{sessions[0]?.name ?? planRoutine?.name}</h2>
+              <p>{isFuture ? `共 ${plannedSets} 组` : `已完成 ${localDoneSets} / ${plannedSets} 组`}</p>
             </div>
-          )}
-          {mode === 'done' && !isFuture && (
-            <div className="hero-actions">
+            {!isFuture && plannedSets > 0 && (
+              <progress className="record-progress" aria-label="训练进度" value={localDoneSets} max={plannedSets} />
+            )}
+            <div className="record-actions">
+              {canLeave && (
+                <button type="button" className="text-btn" onClick={() => setLeaveOpen(true)}>
+                  请假顺延
+                </button>
+              )}
+              {!isFuture && canStart && (
+                <button type="button" className="btn btn-primary" onClick={startWorkout}>
+                  {started ? '继续训练' : isPast ? '补录训练' : '开始训练'}
+                </button>
+              )}
+              {fullyDone && <span className="hero-done-mark"><CircleCheckBig size={16} />已完成</span>}
+            </div>
+          </section>
+        )}
+
+        {hasAnyLocal &&
+          sessions.map((session) => (
+            <section className="session-block" key={session.id}>
+              {sessions.length > 1 && (
+                <div className="session-caption">
+                  <span className="local-badge">本机记录</span>
+                  <span>{session.name}</span>
+                </div>
+              )}
+              {session.exercises.length === 0 ? (
+                <div className="card session-empty">
+                  <p>暂无动作。</p>
+                </div>
+              ) : (
+                session.exercises.map((exercise, index) => (
+                  <ExerciseBlock
+                    key={exercise.id}
+                    exercise={exercise}
+                    index={index}
+                    onChangeSet={(exerciseId, setId, patch) =>
+                      changeSet(session.id, exerciseId, setId, patch)
+                    }
+                    onToggleSet={(exerciseId, setId, nextDone) =>
+                      toggleSet(session.id, exerciseId, setId, nextDone)
+                    }
+                    onAddSet={(exerciseId) => addSet(session.id, exerciseId)}
+                    onRemoveLastSet={(exerciseId) => removeLastSet(session.id, exerciseId)}
+                    onRemoveExercise={(exercise) =>
+                      setRemoveTarget({ sessionId: session.id, exercise })
+                    }
+                    onShowGuide={(exercise) => setGuideName(exercise.name)}
+                  />
+                ))
+              )}
               <button
                 type="button"
-                className="hero-cta hero-cta-soft"
-                onClick={() => document.getElementById('session-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="add-exercise-btn"
+                onClick={() => setPickerSessionId(session.id)}
               >
-                看看今天的记录
-                <ArrowDown size={16} />
+                <Plus size={18} />
+                添加动作
+                <span>自定义也可以</span>
               </button>
-            </div>
-          )}
-          {mode === 'none' && !isFuture && (
-            <div className="hero-actions">
-              <button type="button" className="hero-cta" onClick={openGuidedWorkout}>
-                {isPast ? '补录一次自由训练' : '开始自由训练'}
-                <ArrowDown size={16} />
-              </button>
-            </div>
-          )}
-        </div>
-        <div className="hero-side">
-          {mode === 'routine' || mode === 'done' ? (
-            <ProgressRing
-              value={progress}
-              size={92}
-              stroke={9}
-              ariaLabel={`训练完成 ${percent}%`}
-            >
-              <strong className="hero-ring-number">{percent}<small>%</small></strong>
-              <span className="hero-ring-label">完成</span>
-            </ProgressRing>
-          ) : (
-            <div className={`hero-roundel hero-roundel-${mode}`} aria-hidden="true">
-              {mode === 'leave' ? '假' : mode === 'rest' ? '休' : '·'}
-              <span>{mode === 'leave' ? 'OFF' : mode === 'rest' ? 'REST' : 'FREE'}</span>
-            </div>
-          )}
-        </div>
-      </section>
+              <div className="session-note-card">
+                <label htmlFor={`note-${session.id}`}>
+                  训练备注
+                  <span>选填 · 自动保存</span>
+                </label>
+                <textarea
+                  id={`note-${session.id}`}
+                  className="textarea note-textarea"
+                  rows={2}
+                  maxLength={300}
+                  placeholder="睡眠、手感、哪一组最吃力…留给下次的自己看。"
+                  value={session.note ?? ''}
+                  onChange={(event) => updateNote(session.id, event.target.value)}
+                />
+              </div>
+            </section>
+          ))}
 
-      <div className="hero-underbar">
-        <span className="hero-step">
-          {leave
-            ? '已请假 · 后面的安排自动顺延'
-            : cycleDay
-              ? `本轮第 ${cycleDay} 天`
-              : mode === 'none'
-                ? '尚未排期'
-                : '按自己的节奏'}
-        </span>
-        <div className="hero-under-actions">
-          {leave && !fullyDone && (
-            <button type="button" className="subtle-action" onClick={() => setLeaveOpen(true)}>
-              <CalendarOff size={15} />
+        {showPreview && planRoutine && (
+          <section className="plan-preview">
+            {planRoutine.note && <p className="preview-note">{planRoutine.note}</p>}
+            {planRoutine.exercises.length === 0 ? (
+              <div className="card empty-panel small-empty">
+                <p>这个模板里还没有动作。</p>
+                <button
+                  type="button"
+                  className="btn btn-soft btn-small"
+                  onClick={() => navigate(`/settings/routines/${encodeURIComponent(planRoutine.id)}`)}
+                >
+                  去编辑模板
+                </button>
+              </div>
+            ) : (
+              <div className="card preview-card">
+                {planRoutine.exercises.map((exercise, index) => {
+                  const exStyle = areaStyle(exercise.area);
+                  return (
+                    <div className="preview-row" key={exercise.id}>
+                      <span className="preview-index">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="preview-dot" style={{ background: exStyle.color }} />
+                      <div className="preview-copy">
+                        <strong>{exercise.name}</strong>
+                        <small>{exStyle.full} · 组间休息 {exercise.restSec ?? state.settings.restSec}s</small>
+                      </div>
+                      <div className="preview-target">
+                        <strong>{exercise.targetSets}<small> 组</small></strong>
+                        <span>× {exercise.targetReps}{/\d/.test(exercise.targetReps) && !/秒|米/.test(exercise.targetReps) ? ' 次' : ''}</span>
+                        {exercise.targetWeight != null && <em>{exercise.targetWeight} kg</em>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {showRestCard && (
+          <section className="card recovery-card">
+            <div className="recovery-top">
+              <span className="recovery-symbol"><MoonStar size={24} /></span>
+              <div>
+                <h2>休息日</h2>
+                <p>临时加练只影响这一天，原有周期保持不变。</p>
+              </div>
+            </div>
+            <div className="recovery-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setRoutinePickerOpen(true)}
+              >
+                {isFuture ? '安排训练' : '选择训练模板'}
+                <ArrowRight size={17} />
+              </button>
+              {!isFuture && (
+                <button type="button" className="btn btn-ghost" onClick={() => setWeightOpen(true)}>
+                  <Scale size={17} />
+                  记录体重
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {showLeaveCard && (
+          <section className="card leave-info-card">
+            <span className="recovery-symbol"><CalendarOff size={24} /></span>
+            <div>
+              <h2>已请假</h2>
+              <p>
+                后续安排已顺延一天。
+                {leave?.reason ? ` 备注：${leave.reason}` : ''}
+              </p>
+            </div>
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => setLeaveOpen(true)}>
               取消请假
             </button>
-          )}
-          {canLeave && (
-            <button type="button" className="subtle-action" onClick={() => setLeaveOpen(true)}>
-              <CalendarOff size={15} />
-              请假顺延
-            </button>
-          )}
-          {fullyDone && (
-            <span className="hero-done-mark"><CircleCheckBig size={15} />已完成</span>
-          )}
-        </div>
-      </div>
+          </section>
+        )}
 
-      {isToday && (
-        <button type="button" className="today-ai-banner" onClick={openAiTemplate}>
-          <span className="today-ai-icon"><Sparkles size={20} /></span>
-          <span className="today-ai-copy">
-            <strong>让 AI 帮我排个模板</strong>
-            <small>说说器械、目标和时间，推荐动作后一键加入模板</small>
-          </span>
-          <ArrowRight size={18} className="today-ai-arrow" />
-        </button>
-      )}
-
-      <div className="week-card">
-        {Array.from({ length: 7 }, (_, offset) => {
-          const day = addDays(weekStart, offset);
-          const dayPlan = planFor(state, day);
-          const dayRoutine =
-            dayPlan?.kind === 'routine'
-              ? state.routines.find((routine) => routine.id === dayPlan.routineId)
-              : undefined;
-          const dayStyle = areaStyle(dayRoutine?.area ?? 'other');
-          const dayTrained = hasTrainingOn(state.sessions, day);
-          const dayLeave = !!state.schedule.leaves[day];
-          const active = day === date;
-          const isActualToday = day === today;
-          return (
-            <button
-              type="button"
-              key={day}
-              className={`week-cell ${active ? 'is-active' : ''} ${isActualToday ? 'is-today' : ''}`}
-              onClick={() => navigate(day === today ? '/today' : `/day/${day}`)}
-              aria-label={`${dateWithWeekday(day)}，${dayTrained ? '已训练' : dayLeave ? '请假' : dayRoutine ? dayRoutine.name : dayPlan ? '休息日' : '暂无安排'}`}
-              aria-pressed={active}
-            >
-              <span className="week-day">{weekdayShort(day)}</span>
-              <span className="week-date">{Number(day.slice(8, 10))}</span>
-              <span
-                className={`week-plan ${dayTrained ? 'is-trained' : dayLeave ? 'is-leave' : ''}`}
-                style={!dayTrained && !dayLeave && dayRoutine ? { background: dayStyle.soft, color: dayStyle.ink } : undefined}
-              >
-                {dayTrained ? <Check size={13} strokeWidth={3} /> : dayLeave ? '假' : dayRoutine ? dayStyle.short : '休'}
-              </span>
-              {isActualToday && <span className="week-today-dot" aria-hidden="true" />}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="day-layout">
-        <main className="day-main" id="session-list">
-          {showSessionHeading && (
-            <div className="section-heading list-heading">
-              <div>
-                <p className="eyebrow">{hasAnyLocal ? 'TRAINING LOG' : 'TODAY’S PLAN'}</p>
-                <h2>{hasAnyLocal ? (isToday ? '今天的训练' : '训练记录') : isToday ? '今天的安排' : '这天的安排'}</h2>
-              </div>
-              <span className="count-pill">
-                {hasAnyLocal ? `${localDoneSets}/${plannedSets} 组` : `${previewSets} 组`}
-              </span>
-            </div>
-          )}
-
-          {hasAnyLocal &&
-            localSessions.map((session) => (
-              <section className="session-block" key={session.id}>
-                {localSessions.length > 1 && (
-                  <div className="session-caption">
-                    <span className="local-badge">本机记录</span>
-                    <span>{session.name}</span>
-                  </div>
-                )}
-                {session.exercises.length === 0 ? (
-                  <div className="card session-empty">
-                    <p>这个训练日还没有动作。</p>
-                    <button
-                      type="button"
-                      className="btn btn-dark btn-small"
-                      onClick={() => setPickerSessionId(session.id)}
-                    >
-                      <Plus size={16} />
-                      添加一个动作
-                    </button>
-                  </div>
-                ) : (
-                  session.exercises.map((exercise, index) => (
-                    <ExerciseBlock
-                      key={exercise.id}
-                      exercise={exercise}
-                      index={index}
-                      onChangeSet={(exerciseId, setId, patch) =>
-                        changeSet(session.id, exerciseId, setId, patch)
-                      }
-                      onToggleSet={(exerciseId, setId, nextDone) =>
-                        toggleSet(session.id, exerciseId, setId, nextDone)
-                      }
-                      onAddSet={(exerciseId) => addSet(session.id, exerciseId)}
-                      onRemoveLastSet={(exerciseId) => removeLastSet(session.id, exerciseId)}
-                      onRemoveExercise={(exercise) =>
-                        setRemoveTarget({ sessionId: session.id, exercise })
-                      }
-                      onShowGuide={(exercise) => setGuideName(exercise.name)}
-                    />
-                  ))
-                )}
-                <button
-                  type="button"
-                  className="add-exercise-btn"
-                  onClick={() => setPickerSessionId(session.id)}
-                >
-                  <Plus size={18} />
-                  添加动作
-                  <span>自定义也可以</span>
-                </button>
-                <div className="session-note-card">
-                  <label htmlFor={`note-${session.id}`}>
-                    今天的状态
-                    <span>选填 · 自动保存</span>
-                  </label>
-                  <textarea
-                    id={`note-${session.id}`}
-                    className="textarea note-textarea"
-                    rows={2}
-                    maxLength={300}
-                    placeholder="睡眠、手感、哪一组最吃力…留给下次的自己看。"
-                    value={session.note ?? ''}
-                    onChange={(event) => updateNote(session.id, event.target.value)}
-                  />
-                </div>
-                {isSessionComplete(session) && (
-                  <div className="session-complete-line">
-                    <CircleCheckBig size={17} />
-                    这个训练日已全部完成
-                  </div>
-                )}
-              </section>
-            ))}
-
-          {showPreview && planRoutine && (
-            <section className="plan-preview">
-              {planRoutine.note && <p className="preview-note">{planRoutine.note}</p>}
-              {planRoutine.exercises.length === 0 ? (
-                <div className="card empty-panel small-empty">
-                  <p>这个模板里还没有动作。</p>
-                  <button
-                    type="button"
-                    className="btn btn-soft btn-small"
-                    onClick={() => navigate(`/settings/routines/${encodeURIComponent(planRoutine.id)}`)}
-                  >
-                    去编辑模板
-                  </button>
-                </div>
-              ) : (
-                <div className="card preview-card">
-                  {planRoutine.exercises.map((exercise, index) => {
-                    const exStyle = areaStyle(exercise.area);
-                    return (
-                      <div className="preview-row" key={exercise.id}>
-                        <span className="preview-index">{String(index + 1).padStart(2, '0')}</span>
-                        <span className="preview-dot" style={{ background: exStyle.color }} />
-                        <div className="preview-copy">
-                          <strong>{exercise.name}</strong>
-                          <small>{exStyle.full} · 组间休息 {exercise.restSec ?? state.settings.restSec}s</small>
-                        </div>
-                        <div className="preview-target">
-                          <strong>{exercise.targetSets}<small> 组</small></strong>
-                          <span>× {exercise.targetReps}{/\d/.test(exercise.targetReps) && !/秒|米/.test(exercise.targetReps) ? ' 次' : ''}</span>
-                          {exercise.targetWeight != null && <em>{exercise.targetWeight} kg</em>}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {isPast && (
-                <button type="button" className="btn btn-primary btn-block preview-action" onClick={openGuidedWorkout}>
-                  <Plus size={18} />
-                  补录这天的训练
-                </button>
-              )}
-              {isFuture && (
-                <p className="future-note">先看看安排。到了这一天，组数和重量都会变成可勾选的清单。</p>
-              )}
-            </section>
-          )}
-
-          {showRestCard && (
-            <section className="card recovery-card">
-              <div className="recovery-top">
-                <span className="recovery-symbol"><MoonStar size={24} /></span>
-                <div>
-                  <p className="eyebrow">RECOVERY DAY</p>
-                  <h2>今天，安心恢复。</h2>
-                  <p>肌肉是在休息时变强的。今天不需要补课，把恢复做好，明天才有力气。</p>
-                </div>
-              </div>
-              <div className="recovery-tips">
-                {RECOVERY_TIPS.map((tip, index) => (
-                  <div className="recovery-tip" key={tip.title}>
-                    <span>{String(index + 1).padStart(2, '0')}</span>
-                    <div>
-                      <strong>{tip.title}</strong>
-                      <p>{tip.text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="recovery-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => setRoutinePickerOpen(true)}
-                >
-                  {isFuture ? '把这一天排成训练日' : isPast ? '补录一次训练' : '今天想加练'}
-                  <ArrowRight size={17} />
-                </button>
-                {!isFuture && (
-                  <button type="button" className="btn btn-ghost" onClick={() => setWeightOpen(true)}>
-                    <Scale size={17} />
-                    记录体重
-                  </button>
-                )}
-              </div>
-            </section>
-          )}
-
-          {showLeaveCard && (
-            <section className="card leave-info-card">
-              <span className="recovery-symbol"><CalendarOff size={24} /></span>
-              <div>
-                <p className="eyebrow">OFF DAY</p>
-                <h2>这天请了假，后面的安排已顺延。</h2>
-                <p>
-                  请假当天不会消耗周期位置。等你回来，下一场训练还在原来的位置等你。
-                  {leave?.reason ? ` 备注：${leave.reason}` : ''}
-                </p>
-              </div>
-              <button type="button" className="btn btn-ghost btn-small" onClick={() => setLeaveOpen(true)}>
-                取消请假
+        {showNoneCard && (
+          <section className="card empty-panel">
+            <h2>这一天还没有安排</h2>
+            <p>{isFuture ? '可在日历中选择当天的训练模板。' : '选择动作，记录一次自由训练。'}</p>
+            {!isFuture && (
+              <button type="button" className="btn btn-primary" onClick={addAction}>
+                <Plus size={17} />
+                添加动作
               </button>
-            </section>
-          )}
+            )}
+          </section>
+        )}
 
-          {showNoneCard && (
-            <section className="card empty-panel">
-              <p className="eyebrow">NO PLAN YET</p>
-              <h2>这一天还没有安排</h2>
-              <p>它可能在当前周期开始之前。你仍然可以补录一次自由训练；或者到设置里调整周期起点。</p>
-              {!isFuture && (
-                <button type="button" className="btn btn-primary" onClick={openGuidedWorkout}>
-                  <Plus size={17} />
-                  补录一次自由训练
-                </button>
-              )}
-            </section>
-          )}
-
-          {fullyDone && (
-            <div className="completion-card">
-              <span className="completion-icon"><CircleCheckBig size={24} /></span>
-              <div>
-                <p className="eyebrow">SESSION COMPLETE</p>
-                <h2>{isToday ? '今天，做得漂亮。' : '这天，做得漂亮。'}</h2>
-                <p>{allDoneSets} 组完成 · 容量 {sessionVolumeLabel(allVolume)} · 已自动保存在这台设备</p>
-              </div>
-              <button type="button" className="btn btn-ghost btn-small" onClick={() => setWeightOpen(true)}>
-                <Scale size={16} />
-                记体重
-              </button>
-            </div>
-          )}
-
-          <div className="today-extras mobile-only">
-            {sideCards}
-          </div>
-        </main>
-
-        <aside className="day-aside desktop-only" aria-label="本周概览与快捷入口">
-          {sideCards}
-        </aside>
-      </div>
+      </main>
 
       {restTimer && (
         <div className="rest-timer" role="timer" aria-live="off">
@@ -1031,7 +639,7 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
         onClose={() => setRoutinePickerOpen(false)}
         routines={state.routines}
         onPick={handleRestDayPick}
-        title={isFuture ? '把这一天排成训练日' : '今天想加练？'}
+        title={isFuture ? '把这一天排成训练日' : '选择训练模板'}
         description="选一个模板，只会改这一天，不影响原来的周期。"
         allowRest={false}
       />
@@ -1040,7 +648,7 @@ export function DayPage({ date, today, navigate }: DayPageProps) {
         onClose={() => setPickerSessionId(null)}
         onPick={handlePickExercise}
         areaHint={planRoutine?.area ?? 'mixed'}
-        title="给今天加个动作"
+        title="添加动作"
       />
       <ConfirmSheet
         open={removeTarget !== null}

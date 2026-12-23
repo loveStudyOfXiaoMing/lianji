@@ -40,19 +40,6 @@ export function areaStyle(area: AreaOrMixed | undefined | null): AreaStyle {
   return AREA_META[area ?? 'other'] ?? AREA_META.other;
 }
 
-export const HERO_LINES: Record<AreaOrMixed, string> = {
-  chest: '把胸，练扎实。',
-  back: '把背，拉展开。',
-  shoulders: '把肩，撑起来。',
-  legs: '把腿，踩稳了。',
-  arms: '让手臂，更有力。',
-  core: '把核心，收紧。',
-  glutes: '把臀腿，练到位。',
-  cardio: '让心跳，带节奏。',
-  other: '按自己的节奏练。',
-  mixed: '今天，认真流汗。',
-};
-
 export const RECOVERY_TIPS = [
   { title: '睡够一点', text: '今晚尽量留出 7–9 小时睡眠' },
   { title: '吃点蛋白', text: '每餐有一掌心优质蛋白' },

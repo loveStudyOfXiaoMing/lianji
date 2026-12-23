@@ -10,8 +10,8 @@ export function BrandMark({ size = 36 }: { size?: number }) {
     >
       <defs>
         <linearGradient id="lianji-brand-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#32ade6" />
-          <stop offset="1" stopColor="#5e5ce6" />
+          <stop offset="0" stopColor="#31b7b1" />
+          <stop offset="1" stopColor="#08547d" />
         </linearGradient>
       </defs>
       <rect width="40" height="40" rx="12.5" fill="url(#lianji-brand-gradient)" />

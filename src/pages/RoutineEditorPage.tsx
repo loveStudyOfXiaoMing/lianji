@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ChevronDown,
@@ -13,6 +13,8 @@ import {
   areaStyle,
 } from '../constants';
 import { deleteRoutine } from '../lib/actions';
+import { todayISO } from '../lib/date';
+import { hasDoneSets } from '../lib/session';
 import { uid } from '../lib/id';
 import type { ExerciseRecommendation } from '../lib/exerciseAdvisor';
 import { useFitness } from '../store';
@@ -163,7 +165,7 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
 
   const attemptBack = () => {
     if (dirty) setDiscardOpen(true);
-    else navigate('/settings');
+    else navigate('/settings/plan');
   };
 
   const save = () => {
@@ -173,10 +175,17 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
       return;
     }
     const saved: Routine = { ...draft, name: cleanName, updatedAt: Date.now() };
+    const today = todayISO();
     setState((prev) => {
       const exists = prev.routines.some((routine) => routine.id === saved.id);
       return {
         ...prev,
+        // Discard only today's untouched auto-generated preview. A started or
+        // edited workout is a snapshot and must survive template changes.
+        sessions: prev.sessions.filter(session => !(
+          session.date === today && session.routineId === saved.id && session.startedAt == null &&
+          session.createdAt === session.updatedAt && !session.note && !hasDoneSets(session)
+        )),
         routines: exists
           ? prev.routines.map((routine) => (routine.id === saved.id ? saved : routine))
           : [...prev.routines, saved],
@@ -184,28 +193,28 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
     });
     initialJson.current = JSON.stringify(saved);
     notify('模板已保存', 'success');
-    navigate('/settings');
+    navigate('/settings/plan');
   };
 
   const confirmDelete = () => {
     setState((prev) => deleteRoutine(prev, draft.id));
     setDeleteOpen(false);
     notify('模板已删除，历史训练记录仍保留');
-    navigate('/settings');
+    navigate('/settings/plan');
   };
 
   if (notFound) {
     return (
       <div className="page narrow-page">
-        <button type="button" className="back-link" onClick={() => navigate('/settings')}>
+        <button type="button" className="back-link" onClick={() => navigate('/settings/plan')}>
           <ArrowLeft size={18} />
-          返回设置
+          返回训练计划
         </button>
         <div className="card empty-panel">
           <h2>找不到这个模板</h2>
           <p>它可能已经被删除。你的历史训练记录不会受影响。</p>
-          <button type="button" className="btn btn-primary" onClick={() => navigate('/settings')}>
-            回到设置
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/settings/plan')}>
+            回到训练计划
           </button>
         </div>
       </div>
@@ -217,35 +226,31 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
       <div className="editor-top">
         <button type="button" className="back-link" onClick={attemptBack}>
           <ArrowLeft size={18} />
-          模板</button>
+          计划</button>
         <h1>{isNew ? '新建模板' : '编辑模板'}</h1>
         <button type="button" className="btn btn-primary btn-small editor-top-save" onClick={save}>
           保存
         </button>
       </div>
 
-      <section className="routine-preview" style={{ background: style.soft }}>
+      <section className="routine-preview">
         <div className="routine-preview-mark" style={{ background: style.color }}>
           {style.short}
         </div>
         <div className="routine-preview-copy">
-          <p className="eyebrow" style={{ color: style.ink }}>ROUTINE TEMPLATE</p>
           <h2>{draft.name.trim() || '未命名模板'}</h2>
           <p>
             {draft.exercises.length} 个动作 · {totalSets} 组
             {dirty && <span className="unsaved-dot"> · 未保存</span>}
           </p>
         </div>
-        <div className="routine-preview-lines" aria-hidden="true">
-          <i /><i /><i />
-        </div>
+
       </section>
 
       <div className="editor-grid">
         <section className="card editor-card">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">BASICS</p>
               <h2>基本信息</h2>
             </div>
           </div>
@@ -305,7 +310,6 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
         <section className="card editor-card editor-exercises-card">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">EXERCISES</p>
               <h2>动作与目标</h2>
             </div>
             <div className="editor-heading-actions">
@@ -437,7 +441,7 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
         danger
         onConfirm={() => {
           setDiscardOpen(false);
-          navigate('/settings');
+          navigate('/settings/plan');
         }}
       >
         <p>这个模板的改动还没有保存，离开后会丢失。</p>

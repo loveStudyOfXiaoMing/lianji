@@ -33,6 +33,10 @@ export function CycleEditorSheet({ open, onClose, today }: CycleEditorSheetProps
     setConfirmRestart(false);
   }, [open, state.schedule.cycle]);
 
+  useEffect(() => {
+    if (confirmRestart) document.querySelector('.cycle-confirm')?.scrollIntoView({ block: 'nearest' });
+  }, [confirmRestart]);
+
   const selectedIds = useMemo(
     () => items.map((item) => item.routineId ?? 'rest'),
     [items],
@@ -121,7 +125,7 @@ export function CycleEditorSheet({ open, onClose, today }: CycleEditorSheetProps
     <Sheet
       open={open}
       onClose={onClose}
-      eyebrow="CYCLE BUILDER"
+
       title="编辑你的周期"
       size="tall"
       footer={
@@ -131,11 +135,7 @@ export function CycleEditorSheet({ open, onClose, today }: CycleEditorSheetProps
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => {
-                setState((prev) => applyNewCycle(prev, items, today));
-                notify('新周期已保存，从今天开始按新节奏走', 'success');
-                onClose();
-              }}
+              onClick={save}
             >
               保存并从今天起算
             </button>
@@ -146,7 +146,7 @@ export function CycleEditorSheet({ open, onClose, today }: CycleEditorSheetProps
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => (changed ? setConfirmRestart(true) : save())}
+              onClick={() => (changed && trainingCount ? setConfirmRestart(true) : save())}
             >
               {changed ? '保存新周期' : '完成'}
             </button>
@@ -238,10 +238,9 @@ export function CycleEditorSheet({ open, onClose, today }: CycleEditorSheetProps
 
       {confirmRestart && (
         <div className="inline-confirm cycle-confirm" role="alert">
-          <p className="eyebrow">A NEW START</p>
           <strong>从今天起按新周期走？</strong>
           <p>
-            新周期会从今天重新开始，今天起的请假记录和单日换课会被清除。已经练过的记录、体重和历史数据都会保留。
+            新周期会从今天重新开始，今天起的请假、单日调整和未完成任何一组的草稿会被清除。已有完成组数的训练记录和体重会保留。
           </p>
           <div className="confirm-note">
             新节奏：{items.map((item) => {

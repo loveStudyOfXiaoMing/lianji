@@ -73,7 +73,7 @@ export function ExerciseEditSheet({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={title} eyebrow="EXERCISE" size="tall">
+    <Sheet open={open} onClose={onClose} title={title} size="tall">
       <form className="form-stack" onSubmit={submit}>
         <div className="field">
           <label htmlFor="exercise-name">动作名称</label>

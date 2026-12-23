@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { areaStyle } from '../constants';
 import { getExerciseGuide, type ExerciseGuide } from '../lib/exerciseGuides';
+import { ExerciseImages } from './ExerciseImages';
 import { Sheet } from './Sheet';
 
 interface ExerciseGuideSheetProps {
@@ -42,7 +43,7 @@ export function ExerciseGuideSheet({ name, onClose }: ExerciseGuideSheetProps) {
     <Sheet
       open={show}
       onClose={onClose}
-      eyebrow="动作说明 · HOW TO"
+      eyebrow="动作说明"
       title={guide?.name ?? '动作说明'}
       size="tall"
     >
@@ -52,6 +53,7 @@ export function ExerciseGuideSheet({ name, onClose }: ExerciseGuideSheetProps) {
         </div>
       ) : guide ? (
         <>
+          <ExerciseImages key={guide.id} guide={guide} detail />
           <div className="guide-head">
             <span
               className="guide-area-chip"

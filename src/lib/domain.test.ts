@@ -16,7 +16,7 @@ import {
   setDayChoice,
   upsertWeighIn,
 } from './actions';
-import { planForDate, restartCycle } from './schedule';
+import { cycleDayNumber, planForDate, restartCycle } from './schedule';
 import {
   areaDistribution,
   buildDeepSeekSummary,
@@ -320,4 +320,14 @@ describe('本地存档与备份', () => {
     expect(restored?.settings.deepseek.baseUrl).toBe('https://api.deepseek.com');
     expect(restored?.schedule.dayChoices).toEqual({});
   });
+});
+
+it('周期天数在新一轮重新从 1 开始，跳过请假日', () => {
+  const { schedule } = baseState();
+  const next = addDays(schedule.anchor, schedule.cycle.length);
+  expect(cycleDayNumber(schedule, next)).toBe(1);
+  schedule.leaves[next] = { createdAt: 1 };
+  expect(cycleDayNumber(schedule, next)).toBeNull();
+  expect(cycleDayNumber(schedule, addDays(next, 1))).toBe(1);
+  expect(cycleDayNumber({ ...schedule, cycle: [] }, next)).toBeNull();
 });

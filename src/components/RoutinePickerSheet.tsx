@@ -31,7 +31,7 @@ export function RoutinePickerSheet({
   onReset,
 }: RoutinePickerSheetProps) {
   return (
-    <Sheet open={open} onClose={onClose} title={title} eyebrow="PICK A SESSION" size="tall">
+    <Sheet open={open} onClose={onClose} title={title} size="tall">
       {description && <p className="picker-hint">{description}</p>}
       <div className="routine-pick-list">
         {routines.map((routine) => {

@@ -7,11 +7,13 @@ import {
   CircleCheckBig,
   Play,
   Plus,
-  Sparkles,
+  ListChecks,
+  Minus,
   Square,
   Timer,
   X,
 } from 'lucide-react';
+import { routeToPath, type AppRoute } from '../routes';
 import { areaStyle } from '../constants';
 import { formatClock } from '../lib/date';
 import { playRestChime, tapHaptic, unlockAudio } from '../lib/feedback';
@@ -24,17 +26,20 @@ import {
   withSetUpdated,
 } from '../lib/session';
 import { useFitness } from '../store';
-import type { ExerciseLog, Session, SetLog } from '../types';
+import type { Session, SetLog } from '../types';
 import { ExerciseGuideSheet } from '../components/ExerciseGuideSheet';
+import { Sheet } from '../components/Sheet';
+import { ExerciseImages } from '../components/ExerciseImages';
 import { ProgressBar, ProgressRing } from '../components/ProgressRing';
 
 interface WorkoutPageProps {
+  origin: AppRoute | null;
   sessionId: string;
   today: string;
   navigate: (path: string) => void;
 }
 
-type RunPhase = 'ready' | 'working' | 'rest' | 'complete';
+type RunPhase = 'ready' | 'working' | 'logging' | 'rest' | 'complete';
 
 interface RunState {
   phase: RunPhase;
@@ -42,6 +47,7 @@ interface RunState {
   restDurationMs: number;
   setStartedAt: number | null;
   reminder: boolean;
+  draft?: Pick<SetLog, 'id' | 'weight' | 'reps'> & { endedAt: number };
 }
 
 function freshRun(): RunState {
@@ -59,11 +65,17 @@ function runStorageKey(sessionId: string): string {
 }
 
 /** 刷新或从主屏幕切回时接回进行中的这一组 / 休息倒计时。 */
-function readSavedRun(sessionId: string): RunState | null {
+function readSavedRun(sessionId: string, setId?: string): RunState | null {
   try {
     const raw = sessionStorage.getItem(runStorageKey(sessionId));
     if (!raw) return null;
     const saved = JSON.parse(raw) as Partial<RunState>;
+    const draft = saved.draft;
+    if (saved.phase === 'logging' && draft && draft.id === setId && Number.isFinite(draft.endedAt)
+      && (draft.weight === null || Number.isFinite(draft.weight))
+      && (draft.reps === null || Number.isInteger(draft.reps))) {
+      return { ...freshRun(), phase: 'logging', draft };
+    }
     if (saved.phase === 'working' && typeof saved.setStartedAt === 'number') {
       return { ...freshRun(), phase: 'working', setStartedAt: saved.setStartedAt };
     }
@@ -114,14 +126,13 @@ function setSummary(set: SetLog | null): string {
   return `${weight} × ${set.reps ?? '—'} 次`;
 }
 
-export function WorkoutPage({ sessionId, today, navigate }: WorkoutPageProps) {
+export function WorkoutPage({ sessionId, today, navigate, origin }: WorkoutPageProps) {
   const { state } = useFitness();
   const session = state.sessions.find((item) => item.id === sessionId);
   if (!session) {
     return (
       <div className="page workout-page">
         <div className="card workout-missing-card">
-          <p className="eyebrow">WORKOUT NOT FOUND</p>
           <h1>没找到这场训练</h1>
           <p>它可能已经被移除，或者保存在另一台设备上。回到今天再开始一场吧。</p>
           <button type="button" className="btn btn-primary" onClick={() => navigate('/today')}>
@@ -135,6 +146,7 @@ export function WorkoutPage({ sessionId, today, navigate }: WorkoutPageProps) {
     <GuidedWorkout
       key={session.id}
       session={session}
+      origin={origin}
       today={today}
       navigate={navigate}
     />
@@ -143,16 +155,20 @@ export function WorkoutPage({ sessionId, today, navigate }: WorkoutPageProps) {
 
 function GuidedWorkout({
   session,
+  origin,
   today,
   navigate,
 }: {
   session: Session;
+  origin: AppRoute | null;
   today: string;
   navigate: (path: string) => void;
 }) {
   const { state, setState, notify } = useFitness();
-  const [run, setRun] = useState<RunState>(() => readSavedRun(session.id) ?? freshRun());
+  const current = locateCurrentSet(session);
+  const [run, setRun] = useState<RunState>(() => readSavedRun(session.id, current?.set.id) ?? freshRun());
   const [now, setNow] = useState(() => Date.now());
+  const [queueOpen, setQueueOpen] = useState(false);
   const [guideName, setGuideName] = useState<string | null>(null);
 
   const sessionComplete = isSessionComplete(session);
@@ -161,14 +177,20 @@ function GuidedWorkout({
     : run.phase === 'complete'
       ? 'ready'
       : run.phase;
-  const current = locateCurrentSet(session);
   const totalSets = totalSetCount(session);
   const doneSets = doneSetCount(session);
+  const lastSet = totalSets === doneSets + 1;
+  const restMs = restSecondsFor(current?.exercise, state.settings.restSec) * 1000;
+  const loggingRest = run.draft ? Math.max(0, run.draft.endedAt + restMs - now) : 0;
   const progress = totalSets > 0 ? doneSets / totalSets : 0;
   const isToday = session.date === today;
-  const exitPath = isToday ? '/today' : `/day/${session.date}`;
+  const exitPath = origin?.name === 'calendar' ? `/calendar/${session.date}`
+    : origin?.name === 'day' && origin.date === session.date ? routeToPath(origin)
+    : isToday ? '/today' : `/day/${session.date}`;
+  const exitLabel = exitPath === '/today' ? '回到今天'
+    : origin?.name === 'calendar' ? '返回日历' : '返回训练记录';
   const startedAt = session.startedAt ?? session.createdAt;
-  const endAt = phase === 'complete' ? session.completedAt ?? now : now;
+  const endAt = phase === 'complete' ? session.completedAt ?? now : lastSet && run.draft ? run.draft.endedAt : now;
   const totalMs = Math.max(0, endAt - startedAt);
   const restRemainingMs = run.restDeadline ? Math.max(0, run.restDeadline - now) : 0;
   const restFraction =
@@ -204,32 +226,15 @@ function GuidedWorkout({
       if (phase === 'ready' || phase === 'complete') {
         sessionStorage.removeItem(key);
       } else {
-        sessionStorage.setItem(
-          key,
-          JSON.stringify({
-            phase: run.phase,
-            setStartedAt: run.setStartedAt,
-            restDeadline: run.restDeadline,
-            restDurationMs: run.restDurationMs,
-          }),
-        );
+        sessionStorage.setItem(key, JSON.stringify(run));
       }
     } catch {
       // sessionStorage 不可用时，计时仍留在当前页面的内存里。
     }
-  }, [phase, run.phase, run.setStartedAt, run.restDeadline, run.restDurationMs, session.id]);
+  }, [phase, run, session.id]);
 
   const patchCurrentSet = (patch: Partial<Pick<SetLog, 'weight' | 'reps'>>) => {
-    if (!current) return;
-    const timestamp = Date.now();
-    setState((prev) => ({
-      ...prev,
-      sessions: prev.sessions.map((item) =>
-        item.id === session.id
-          ? withSetUpdated(item, current.exercise.id, current.set.id, patch, timestamp)
-          : item,
-      ),
-    }));
+    setRun(prev => prev.draft ? { ...prev, draft: { ...prev.draft, ...patch } } : prev);
   };
 
   const startSet = () => {
@@ -247,13 +252,23 @@ function GuidedWorkout({
 
   const finishSet = () => {
     if (!current || phase !== 'working') return;
+    const endedAt = Date.now();
+    const { id, weight, reps } = current.set;
+    setNow(endedAt);
+    tapHaptic(12);
+    setRun({ ...freshRun(), phase: 'logging', draft: { id, weight, reps, endedAt } });
+  };
+
+  const saveSet = () => {
+    if (!current || phase !== 'logging' || run.draft?.id !== current.set.id) return;
+    const { weight, reps, endedAt } = run.draft;
     const timestamp = Date.now();
     const updated = withSetUpdated(
       session,
       current.exercise.id,
       current.set.id,
-      { done: true, completedAt: timestamp },
-      timestamp,
+      { weight, reps, done: true, completedAt: endedAt },
+      endedAt,
     );
     setState((prev) => ({
       ...prev,
@@ -267,11 +282,14 @@ function GuidedWorkout({
       notify('训练完成，做得漂亮！', 'success');
       return;
     }
-    const restMs = restSecondsFor(current.exercise, state.settings.restSec) * 1000;
+    if (timestamp >= endedAt + restMs) {
+      setRun({ ...freshRun(), reminder: true });
+      return;
+    }
     setRun({
       ...freshRun(),
       phase: 'rest',
-      restDeadline: timestamp + restMs,
+      restDeadline: endedAt + restMs,
       restDurationMs: restMs,
     });
   };
@@ -294,10 +312,6 @@ function GuidedWorkout({
     setRun({ ...freshRun(), phase: 'ready', reminder: false });
   };
 
-  const kicker = phase === 'complete'
-    ? isToday ? '今天 · 已完成' : '补录 · 已完成'
-    : isToday ? '今天 · 训练中' : '补录 · 训练中';
-
   return (
     <div className="page workout-page">
       <header className="workout-top">
@@ -305,32 +319,34 @@ function GuidedWorkout({
           type="button"
           className="workout-exit"
           onClick={() => navigate(exitPath)}
-          aria-label={isToday ? '退出训练，回到今天' : '退出训练，回到当天'}
+          aria-label={`退出训练，${exitLabel}`}
         >
           <X size={20} />
         </button>
         <div className="workout-top-copy">
-          <span>{kicker}</span>
           <strong>{session.name}</strong>
+          <span className="workout-total" aria-label={`本次训练已用 ${formatClock(totalMs)}`}>
+            <Timer size={14} />{formatClock(totalMs)}
+          </span>
         </div>
-        <div className="workout-total" aria-label={`本次训练已用 ${formatClock(totalMs)}`}>
-          <Timer size={15} />
-          <span>{formatClock(totalMs)}</span>
-        </div>
+        {current && phase !== 'complete' && (
+          <button type="button" className="workout-list" aria-label="训练清单" onClick={() => setQueueOpen(true)}>
+            <ListChecks size={21} />
+          </button>
+        )}
       </header>
 
       {phase === 'complete' ? (
         <section className="workout-complete-card">
           <span className="workout-complete-icon"><CircleCheckBig size={34} /></span>
-          <p className="eyebrow">SESSION COMPLETE</p>
-          <h1>练完了，收工。</h1>
-          <p>{isToday ? '今天的训练' : '这一天的训练'}已经全部完成，记录已保存在这台设备。</p>
+          <h1>训练完成</h1>
+          <p>{session.name} · 已保存到本机</p>
           <div className="workout-complete-stats">
             <div><strong>{doneSets}</strong><span>完成组数</span></div>
             <div><strong>{formatClock(totalMs)}</strong><span>训练用时</span></div>
           </div>
           <button type="button" className="workout-done-btn" onClick={() => navigate(exitPath)}>
-            {isToday ? '回到今天' : '查看这一天的记录'}
+            {exitLabel}
             <ArrowRight size={17} />
           </button>
         </section>
@@ -352,58 +368,39 @@ function GuidedWorkout({
                 <span>已完成 <strong>{doneSets}</strong> / {totalSets} 组</span>
                 <span>{Math.round(progress * 100)}%</span>
               </div>
-              <ProgressBar value={progress} color="var(--ink)" label="本次训练完成进度" />
+              <ProgressBar value={progress} color="var(--blue)" label="本次训练完成进度" />
             </div>
 
             {current ? (
               <section className={`workout-stage is-${phase}`}>
-                <div className="workout-stage-top">
-                  <span className="workout-step">
-                    动作 {String(current.exerciseIndex + 1).padStart(2, '0')} / {String(session.exercises.length).padStart(2, '0')}
-                  </span>
-                  <span
-                    className="workout-area-chip"
-                    style={{
-                      background: areaStyle(current.exercise.area).soft,
-                      color: areaStyle(current.exercise.area).ink,
-                    }}
-                  >
-                    {areaStyle(current.exercise.area).full}
-                  </span>
-                </div>
-
-                <div className="workout-exercise-head">
-                  <h1>{current.exercise.name}</h1>
-                  <button
-                    type="button"
-                    className="workout-guide-link"
-                    onClick={() => setGuideName(current.exercise.name)}
-                  >
-                    <BookOpen size={15} />
-                    怎么练
-                  </button>
-                </div>
-                <div className="workout-set-line">
-                  <strong>第 {current.setIndex + 1} 组</strong>
-                  <span>共 {current.exercise.sets.length} 组</span>
-                  <span className="workout-target">目标 {targetLabel(current.exercise.targetReps)}</span>
-                </div>
-
-                {phase !== 'rest' && <WorkoutExerciseAnalysis name={current.exercise.name} />}
+                {phase !== 'rest' && (
+                  <div className="workout-demo">
+                    <div className="workout-step">
+                      {areaStyle(current.exercise.area).full} · 动作 {current.exerciseIndex + 1} / {session.exercises.length}
+                    </div>
+                    <h1>{current.exercise.name}</h1>
+                    <WorkoutDemo key={current.exercise.name} name={current.exercise.name} />
+                    <button type="button" className="workout-guide-link" onClick={() => setGuideName(current.exercise.name)}>
+                      <BookOpen size={16} />怎么练
+                    </button>
+                  </div>
+                )}
 
                 {phase === 'rest' ? (
-                  <div className="workout-rest">
+                  <div className="workout-rest card">
+                    <h1>组间休息</h1>
                     <ProgressRing
                       value={restFraction}
                       size={184}
                       stroke={10}
-                      color="var(--lime)"
-                      trackColor="rgba(249, 246, 239, 0.13)"
+                      color="var(--blue)"
+                      trackColor="#dae9ef"
                       ariaLabel={`休息还剩 ${formatClock(restRemainingMs)}`}
                     >
                       <strong className="workout-countdown">{formatClock(restRemainingMs)}</strong>
-                      <span className="workout-countdown-label">休息倒计时</span>
+                      <span className="workout-countdown-label">剩余时间</span>
                     </ProgressRing>
+                    {previous && <p className="rest-result">上一组 · {setSummary(previous)}</p>}
                     <p className="workout-next">
                       下一组：<strong>{current.exercise.name}</strong> · 第 {current.setIndex + 1} 组
                     </p>
@@ -418,28 +415,40 @@ function GuidedWorkout({
                     </div>
                   </div>
                 ) : (
-                  <>
-                    <SetInputs
-                      key={current.set.id}
-                      initialWeight={current.set.weight}
-                      initialReps={current.set.reps}
-                      onPatch={patchCurrentSet}
-                    />
-                    {phase === 'working' && (
-                      <div className="workout-set-clock" aria-label="这一组已用时间">
-                        <span>这一组用时</span>
-                        <strong>{formatClock(workingElapsedMs)}</strong>
-                      </div>
+                  <div className="workout-controls card" aria-label="本组操作">
+                    <div className="workout-set-line">
+                      <strong>第 {current.setIndex + 1} 组 <small>/ {current.exercise.sets.length}</small></strong>
+                      {phase === 'logging' ? <span role="status">练后记录</span> : (
+                        <span>目标 {current.set.weight != null && `${current.set.weight} kg × `}{targetLabel(current.exercise.targetReps)}</span>
+                      )}
+                    </div>
+                    {phase === 'logging' && run.draft && (
+                      <SetInputs
+                        key={current.set.id}
+                        initialWeight={run.draft.weight}
+                        initialReps={run.draft.reps}
+                        onPatch={patchCurrentSet}
+                      />
                     )}
-                    {phase === 'ready' && previous && (
-                      <p className="workout-last">上一组完成：{setSummary(previous)}</p>
-                    )}
+                    <div className="workout-context">
+                      {phase === 'logging' ? (
+                        <span>{lastSet ? '最后一组，确认后完成训练' : loggingRest ? `休息剩余 ${formatClock(loggingRest)}` : '休息结束，确认后进入下一组'}</span>
+                      ) : phase === 'working' ? (
+                        <span className="workout-set-clock">本组用时 <strong>{formatClock(workingElapsedMs)}</strong></span>
+                      ) : previous ? (
+                        <span>上一组 · {setSummary(previous)}</span>
+                      ) : (
+                        <span>组间休息 {formatClock(restMs)}</span>
+                      )}
+                    </div>
                     <button
                       type="button"
                       className="workout-main-btn"
-                      onClick={phase === 'working' ? finishSet : startSet}
+                      onClick={phase === 'logging' ? saveSet : phase === 'working' ? finishSet : startSet}
                     >
-                      {phase === 'working' ? (
+                      {phase === 'logging' ? (
+                        <><Check size={19} />确认记录</>
+                      ) : phase === 'working' ? (
                         <>
                           <Square size={17} fill="currentColor" />
                           结束本组
@@ -451,12 +460,7 @@ function GuidedWorkout({
                         </>
                       )}
                     </button>
-                    <p className="workout-helper">
-                      {phase === 'working'
-                        ? '练完这一组点「结束本组」，会马上开始休息计时。'
-                        : '准备好就开始；练完点结束，时间到了会提醒你下一组。'}
-                    </p>
-                  </>
+                  </div>
                 )}
               </section>
             ) : (
@@ -464,24 +468,18 @@ function GuidedWorkout({
                 <span className="workout-empty-icon"><Plus size={25} /></span>
                 <h1>这场训练还没有动作</h1>
                 <p>先回到当天，给这次训练添加一个动作，再开始练。</p>
-                <button type="button" className="workout-main-btn" onClick={() => navigate(exitPath)}>
+                <button type="button" className="workout-main-btn" onClick={() => navigate(`/day/${session.date}`)}>
                   回到当天添加动作
                   <ArrowRight size={17} />
                 </button>
               </section>
             )}
-            <p className="workout-save-note">
-              进度自动保存在这台设备；退出后回来可以接着练。
-            </p>
           </main>
 
           {current && (
-            <aside className="card workout-queue" aria-label="本次训练清单">
+            <Sheet open={queueOpen} onClose={() => setQueueOpen(false)} title="训练清单" size="auto">
               <div className="workout-queue-head">
-                <div>
-                  <p className="eyebrow">SESSION PLAN</p>
-                  <h2>训练清单</h2>
-                </div>
+                <strong>{session.name}</strong>
                 <span className="workout-queue-count">{doneSets} / {totalSets} 组</span>
               </div>
               <div className="workout-queue-rows">
@@ -504,7 +502,9 @@ function GuidedWorkout({
                               ? ` · 下一组第 ${current.setIndex + 1} 组`
                               : phase === 'working'
                                 ? ` · 正在做第 ${current.setIndex + 1} 组`
-                                : ` · 准备第 ${current.setIndex + 1} 组`
+                                : phase === 'logging'
+                                  ? ` · 待记录第 ${current.setIndex + 1} 组`
+                                  : ` · 准备第 ${current.setIndex + 1} 组`
                             : isDone
                               ? ' · 已完成'
                               : ''}
@@ -517,7 +517,7 @@ function GuidedWorkout({
                   );
                 })}
               </div>
-            </aside>
+            </Sheet>
           )}
         </div>
       )}
@@ -554,36 +554,40 @@ function SetInputs({
 
   return (
     <div className="workout-entry-grid">
-      <label className="workout-field" htmlFor="workout-weight-input">
-        <span>重量 <small>kg</small></span>
-        <input
-          id="workout-weight-input"
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="—"
-          value={weight}
-          onChange={(event) => changeWeight(event.target.value)}
-        />
-      </label>
-      <label className="workout-field" htmlFor="workout-reps-input">
-        <span>次数</span>
-        <input
-          id="workout-reps-input"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="—"
-          value={reps}
-          onChange={(event) => changeReps(event.target.value)}
-        />
-      </label>
+      {(['weight', 'reps'] as const).map(field => {
+        const isWeight = field === 'weight';
+        const label = isWeight ? '重量' : '次数';
+        const value = isWeight ? weight : reps;
+        const change = isWeight ? changeWeight : changeReps;
+        const adjust = (sign: number) => {
+          const next = Math.max(0, (Number(value) || 0) + sign * (isWeight ? 2.5 : 1));
+          if (Number.isFinite(next) && (isWeight || next <= 9999)) change(String(Number(next.toFixed(3))));
+        };
+        return (
+          <div className="workout-field" key={field}>
+            <label htmlFor={`workout-${field}-input`}>实际{label}{isWeight && ' (kg)'}</label>
+            <div>
+              <button type="button" aria-label={`减少${label}`} onClick={() => adjust(-1)}><Minus size={18} /></button>
+              <input
+                onFocus={event => event.currentTarget.select()}
+                id={`workout-${field}-input`}
+                type="text"
+                inputMode={isWeight ? 'decimal' : 'numeric'}
+                autoComplete="off"
+                placeholder="—"
+                value={value}
+                onChange={(event) => change(event.target.value)}
+              />
+              <button type="button" aria-label={`增加${label}`} onClick={() => adjust(1)}><Plus size={18} /></button>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/** 动作解析直接展开在训练页里，不必再点「怎么练」才看得到步骤。 */
-function WorkoutExerciseAnalysis({ name }: { name: string }) {
+function WorkoutDemo({ name }: { name: string }) {
   const [guide, setGuide] = useState<ExerciseGuide | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -606,40 +610,7 @@ function WorkoutExerciseAnalysis({ name }: { name: string }) {
     };
   }, [name]);
 
-  return (
-    <section className="workout-analysis" aria-label="动作解析">
-      <div className="workout-analysis-head">
-        <span className="workout-analysis-title">
-          <Sparkles size={13} />
-          动作解析
-        </span>
-        {guide && <span className="workout-analysis-meta">{guide.steps.length} 步 · 可上下滑动</span>}
-      </div>
-      {loading ? (
-        <p className="workout-analysis-loading">正在加载动作解析…</p>
-      ) : guide ? (
-        <>
-          <div className="workout-analysis-tags">
-            <span className="workout-analysis-tag">目标 {guide.target}</span>
-            <span className="workout-analysis-tag">{guide.equipment}</span>
-            {guide.secondary.length > 0 && (
-              <span className="workout-analysis-tag">辅助 {guide.secondary.join('、')}</span>
-            )}
-          </div>
-          <ol className="workout-analysis-steps">
-            {guide.steps.map((step, index) => (
-              <li key={index}>
-                <span>{index + 1}</span>
-                <p>{step}</p>
-              </li>
-            ))}
-          </ol>
-        </>
-      ) : (
-        <p className="workout-analysis-loading">
-          这个自定义动作暂时没有步骤说明。可以从动作库里选择标准动作，会有中文解析。
-        </p>
-      )}
-    </section>
-  );
+  if (loading) return <div className="pose-fallback" role="status">正在加载动作…</div>;
+  if (!guide) return <div className="pose-fallback">自定义动作 · 暂无图示</div>;
+  return <ExerciseImages guide={guide} />;
 }

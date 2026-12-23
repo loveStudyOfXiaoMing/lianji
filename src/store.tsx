@@ -72,8 +72,8 @@ export function FitnessProvider({ children }: { children: ReactNode }) {
     (text: string, tone: ToastTone = 'default') => {
       nextToastId.current += 1;
       const id = nextToastId.current;
-      // 最多同时保留两条，避免连续操作时把顶部内容盖住。
-      setToasts((current) => [...current.slice(-1), { id, text, tone }]);
+      // 连续操作时只显示最新提示，避免叠在页面标题和弹窗上。
+      setToasts([{ id, text, tone }]);
       const timer = setTimeout(() => {
         setToasts((current) => current.filter((toast) => toast.id !== id));
         timers.current.delete(id);

@@ -55,3 +55,13 @@ DeepSeek, ExerciseDB, Gym visual, Fontsource, or Lucide.
 The original source code and CSS in this repository are MIT-licensed (see
 `LICENSE`). The third-party mapping data and dependencies retain their own
 licences as described above.
+
+## Exercise illustrations
+
+- Illustrations by Greg Priday / [Everkinetic](https://github.com/everkinetic/data/tree/446bb9a3d0c3beb6b84f7c9d77dfc8af707a2ab6/src/images-web),
+  licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- The WebP files in `public/exercises/` are resized to 560 pixels wide and
+  transcoded from the original PNGs. These versions remain under CC BY-SA 4.0.
+  For each ID in `src/data/exerciseImages.json`, the original file name is the
+  mapped slug followed by `-1.png` or `-2.png`.
+- The two SVG diagrams for 0233 (rope face pull) are original to Lianji.

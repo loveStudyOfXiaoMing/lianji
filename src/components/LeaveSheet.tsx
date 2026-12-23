@@ -53,7 +53,7 @@ export function LeaveSheet({ open, onClose, date }: LeaveSheetProps) {
       <Sheet
         open={open}
         onClose={onClose}
-        eyebrow="BACK ON TRACK"
+
         title="取消这天的请假？"
         size="auto"
         footer={
@@ -86,7 +86,7 @@ export function LeaveSheet({ open, onClose, date }: LeaveSheetProps) {
     <Sheet
       open={open}
       onClose={onClose}
-      eyebrow="AUTO RESCHEDULE"
+
       title="这天请个假？"
       size="auto"
     >

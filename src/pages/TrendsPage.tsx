@@ -19,10 +19,11 @@ import {
 } from 'lucide-react';
 import { DEEPSEEK_MODELS } from '../constants';
 import { addAiReport, deleteAiReport } from '../lib/actions';
-import { shortDate, timeAgo, todayISO } from '../lib/date';
+import { dateWithWeekday, shortDate, timeAgo, todayISO } from '../lib/date';
 import { requestTrainingReview } from '../lib/deepseek';
 import {
   latestWeighIn,
+  weeklyBuckets,
   sortedWeighIns,
   weightGoalText,
   weightRangeStats,
@@ -31,6 +32,8 @@ import {
 import { useFitness } from '../store';
 import { WeightChart, WeightDelta } from '../components/Charts';
 import { MarkdownLite } from '../components/MarkdownLite';
+import { DeepSeekSheet } from '../components/DeepSeekSheet';
+import { doneSetCount, hasDoneSets, sessionVolumeLabel } from '../lib/session';
 import { WeightSheet } from '../components/WeightSheet';
 
 interface TrendsPageProps {
@@ -44,6 +47,13 @@ function modelLabel(model: string): string {
 
 export function TrendsPage({ today, navigate }: TrendsPageProps) {
   const { state, setState, notify } = useFitness();
+  const [tab, setTab] = useState<'训练' | '体重' | '复盘'>('训练');
+  const [configOpen, setConfigOpen] = useState(false);
+  const weeks = weeklyBuckets(state.sessions, today, 6);
+  const maxSets = Math.max(1, ...weeks.map(week => week.sets));
+  const currentWeek = weeks[weeks.length - 1];
+  const recent = state.sessions.filter(hasDoneSets)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt).slice(0, 5);
   const [weightRange, setWeightRange] = useState<30 | 90 | 0>(90);
   const [weightOpen, setWeightOpen] = useState(false);
   const [weightDate, setWeightDate] = useState(today);
@@ -136,15 +146,53 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
   return (
     <div className="page trends-page">
       <header className="page-intro">
-        <p className="eyebrow">BODY & REVIEW</p>
-        <h1>把变化，慢慢记下来。</h1>
-        <p className="page-sub">记录体重，也可以让 DeepSeek 帮你复盘最近这段时间的训练。</p>
+        <h1>趋势</h1>
       </header>
 
-      <section className="card weight-panel">
+      <div className="segmented trend-switch" role="group" aria-label="趋势类型">
+        {(['训练', '体重', '复盘'] as const).map(name => (
+          <button type="button" key={name} aria-pressed={tab === name}
+            className={tab === name ? 'is-active' : ''} onClick={() => setTab(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      {tab === '训练' && (
+        <div className="training-trends">
+          <section className="card plan-section week-graph">
+            <h2>本周完成</h2>
+            <div className="week-score">{currentWeek.sets}<small>组</small></div>
+            <p>本周训练 {currentWeek.trainedDays} 天 · 总容量 {sessionVolumeLabel(currentWeek.volume)}</p>
+            <ol className="training-bars" aria-label="近六周完成组数">
+              {weeks.map(week => (
+                <li key={week.weekStart}>
+                  <strong>{week.sets || '–'}</strong>
+                  <i style={{ height: week.sets ? 4 + 104 * week.sets / maxSets : 3 }} />
+                  <span>{week === currentWeek ? '本周' : week.label}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className="card plan-section recent-training">
+            <h2>最近训练</h2>
+            {recent.length === 0 ? (
+              <div className="recent-empty">
+                <p>完成第一组后，就能在这里回看重量和次数。</p>
+                <button type="button" className="text-btn" onClick={() => navigate('/today')}>回到今天 <ArrowRight size={15} /></button>
+              </div>
+            ) : recent.map(session => (
+              <button key={session.id} type="button" onClick={() => navigate(`/trends/day/${session.date}`)}>
+                <span>{session.name}<small>{dateWithWeekday(session.date)}</small></span>
+                <span>{doneSetCount(session)} 组</span><ArrowRight size={16} />
+              </button>
+            ))}
+          </section>
+        </div>
+      )}
+
+      {tab === '体重' && <section className="card weight-panel">
         <div className="section-heading weight-head">
           <div>
-            <p className="eyebrow">BODY TREND</p>
             <h2>体重趋势</h2>
           </div>
           <div className="weight-head-actions">
@@ -165,7 +213,7 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
           </div>
           <div className="weight-side">
             <div className="weight-current">
-              <p className="eyebrow">LATEST</p>
+              <p className="eyebrow">最近体重</p>
               {latest ? (
                 <>
                   <strong>{latest.weight}<small> kg</small></strong>
@@ -189,7 +237,7 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
             {goalText && <p className="weight-goal-text">{goalText}</p>}
             {recentWeights.length > 0 && (
               <div className="weight-recent-list">
-                <p className="eyebrow">RECENT</p>
+                <p className="eyebrow">最近记录</p>
                 {recentWeights.map((entry) => (
                   <button
                     type="button"
@@ -206,16 +254,16 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
             )}
           </div>
         </div>
-      </section>
+      </section>}
 
-      <section className="ai-coach-card" id="ai-review">
-        <div className="ai-coach-glow" aria-hidden="true" />
+      {tab === '复盘' && <section className="ai-coach-card" id="ai-review">
+
         <div className="ai-coach-head">
           <span className="ai-coach-icon"><BrainCircuit size={25} /></span>
           <div>
-            <p className="eyebrow">DEEPSEEK · AI REVIEW</p>
-            <h2>把数据，变成下一步。</h2>
-            <p>让 DeepSeek 读最近一段时间的训练摘要，给你一份不空泛的复盘：做得好的、需要留意的、下周的三个动作。</p>
+            <p className="eyebrow">DeepSeek</p>
+            <h2>训练复盘</h2>
+            <p>根据训练摘要，回顾近期表现并生成下周建议。</p>
           </div>
         </div>
 
@@ -246,7 +294,7 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
               </button>
             )
           ) : (
-            <button type="button" className="btn btn-lime ai-generate" onClick={() => navigate('/settings')}>
+            <button type="button" className="btn btn-lime ai-generate" onClick={() => setConfigOpen(true)}>
               <KeyRound size={18} />
               去配置 DeepSeek
             </button>
@@ -281,7 +329,6 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
           <article className="ai-report">
             <header className="ai-report-head">
               <div>
-                <p className="eyebrow">YOUR REVIEW</p>
                 <h3>近 {selectedReport.rangeDays} 天复盘</h3>
                 <span>{modelLabel(selectedReport.model)} · {timeAgo(selectedReport.createdAt)}</span>
               </div>
@@ -321,8 +368,9 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
         <p className="ai-disclaimer">
           AI 建议仅供训练参考，不能替代医生或康复师。请结合睡眠、疼痛和恢复状态判断；如有持续不适，先暂停并寻求专业帮助。
         </p>
-      </section>
+      </section>}
 
+      <DeepSeekSheet open={configOpen} onClose={() => setConfigOpen(false)} />
       <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} date={weightDate} />
     </div>
   );

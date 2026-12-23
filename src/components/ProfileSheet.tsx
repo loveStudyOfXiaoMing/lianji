@@ -49,8 +49,13 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
   };
 
   return (
-    <Sheet open={open} onClose={onClose} eyebrow="YOUR PROFILE" title="训练者资料" size="auto">
-      <form className="form-stack" onSubmit={submit}>
+    <Sheet open={open} onClose={onClose} title="训练者资料" size="auto" footer={(
+        <div className="sheet-actions">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
+          <button type="submit" form="profile-form" className="btn btn-primary">保存资料</button>
+        </div>
+      )}>
+      <form id="profile-form" className="form-stack" onSubmit={submit}>
         <div className="field">
           <label htmlFor="profile-name">怎么称呼你 <span className="label-optional">选填</span></label>
           <input
@@ -61,7 +66,7 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
-          <p className="field-hint">只会出现在这台设备的问候语里。</p>
+          <p className="field-hint">仅在本机显示。</p>
         </div>
         <div className="field">
           <label htmlFor="profile-goal">目标体重 <span className="label-optional">kg · 选填</span></label>
@@ -74,7 +79,7 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
             value={goal}
             onChange={(event) => setGoal(event.target.value)}
           />
-          <p className="field-hint">只是给趋势图加一条参考线，不是必须完成的任务。</p>
+          <p className="field-hint">在趋势图上显示为参考线。</p>
         </div>
         <div className="field">
           <label htmlFor="profile-rest">默认组间休息 <span className="label-optional">秒</span></label>
@@ -88,13 +93,9 @@ export function ProfileSheet({ open, onClose }: ProfileSheetProps) {
             value={restSec}
             onChange={(event) => setRestSec(event.target.value)}
           />
-          <p className="field-hint">每个动作也可以单独设置；这里作为没有设置时的默认值。</p>
+          <p className="field-hint">单独设置的动作优先使用自己的休息时间。</p>
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="sheet-actions">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
-          <button type="submit" className="btn btn-primary">保存资料</button>
-        </div>
       </form>
     </Sheet>
   );

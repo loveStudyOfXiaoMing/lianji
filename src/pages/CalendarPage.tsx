@@ -18,13 +18,8 @@ import {
   monthTitle,
   parseISO,
   shortDate,
-  toISODate,
-  weekdayFull,
 } from '../lib/date';
-import {
-  cycleDayNumber,
-  planForDate,
-} from '../lib/schedule';
+import { cycleDayNumber } from '../lib/schedule';
 import {
   doneSetCount,
   hasDoneSets,
@@ -35,40 +30,41 @@ import {
   hasTrainingOn,
   monthStats,
   planFor,
-  sessionsOn,
 } from '../lib/stats';
+import { useWorkoutEntry } from '../lib/useWorkoutEntry';
 import { useFitness } from '../store';
 import { LeaveSheet } from '../components/LeaveSheet';
 import { RoutinePickerSheet } from '../components/RoutinePickerSheet';
 
 interface CalendarPageProps {
   today: string;
+  initialDate?: string;
   navigate: (path: string) => void;
 }
 
-export function CalendarPage({ today, navigate }: CalendarPageProps) {
+export function CalendarPage({ today, initialDate = today, navigate }: CalendarPageProps) {
   const { state, setState, notify } = useFitness();
   const todayDate = parseISO(today);
-  const [cursor, setCursor] = useState({ year: todayDate.getFullYear(), monthIndex: todayDate.getMonth() });
-  const [selectedDate, setSelectedDate] = useState(today);
+  const initial = parseISO(initialDate);
+  const [cursor, setCursor] = useState({ year: initial.getFullYear(), monthIndex: initial.getMonth() });
+  const [selectedDate, setSelectedDate] = useState(initialDate);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [routinePickerOpen, setRoutinePickerOpen] = useState(false);
 
   const grid = useMemo(() => getMonthGrid(cursor.year, cursor.monthIndex), [cursor]);
   const monthKey = `${cursor.year}-${String(cursor.monthIndex + 1).padStart(2, '0')}`;
-  const selectedPlan = planFor(state, selectedDate);
-  const selectedRoutine =
-    selectedPlan?.kind === 'routine'
-      ? state.routines.find((routine) => routine.id === selectedPlan.routineId)
-      : undefined;
-  const selectedSessions = sessionsOn(state.sessions, selectedDate);
+  const visibleDates = grid.slice(-7).every(day => !day.startsWith(monthKey)) ? grid.slice(0, -7) : grid;
+  const {
+    plan: selectedPlan, routine: selectedRoutine, sessions: selectedSessions,
+    started, complete, canStart, startWorkout,
+  } = useWorkoutEntry(selectedDate, navigate);
   const selectedDoneSessions = selectedSessions.filter(hasDoneSets);
   const selectedTrained = selectedDoneSessions.length > 0;
   const selectedLeave = state.schedule.leaves[selectedDate];
   const selectedChoice = Object.prototype.hasOwnProperty.call(state.schedule.dayChoices, selectedDate);
   const selectedDayTotalSets = selectedDoneSessions.reduce((sum, session) => sum + doneSetCount(session), 0);
   const selectedDayVolume = selectedDoneSessions.reduce((sum, session) => sum + sessionVolume(session), 0);
-  const selectedStyle = areaStyle(selectedRoutine?.area ?? 'other');
+  const selectedStyle = areaStyle(selectedDoneSessions[0]?.area ?? selectedRoutine?.area ?? 'other');
   const selectedCycleDay = cycleDayNumber(state.schedule, selectedDate);
   const isFuture = selectedDate > today;
   const isToday = selectedDate === today;
@@ -116,18 +112,19 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
   // 未来、今天和过去都可以请假（过去补记请假会把从那天开始的后续安排顺延）；
   // 只有已经开练或已经有请假记录的日期不需要重复设置。
   const showLeaveAction =
-    !!selectedPlan && selectedPlan.kind === 'routine' && !selectedLeave && !selectedTrained;
+    !!selectedPlan && selectedPlan.kind === 'routine' && !selectedLeave && !selectedTrained && !started;
 
   const openSelectedDay = () => {
-    navigate(selectedDate === today ? '/today' : `/day/${selectedDate}`);
+    navigate(`/calendar/${selectedDate}/record`);
   };
 
   return (
     <div className="page calendar-page">
       <header className="page-intro">
-        <p className="eyebrow">CALENDAR · 把节奏看在眼里</p>
-        <h1>每一天，都有安排。</h1>
-        <p className="page-sub">临时有事就请假，后面的训练自动顺延。</p>
+        <h1>训练日历</h1>
+        <button className="header-link" type="button" onClick={() => navigate('/trends')}>
+          {cursor.monthIndex + 1} 月已练 {month.trainingDays} 天 <ChevronRight size={16} />
+        </button>
       </header>
 
       <div className="calendar-layout">
@@ -145,8 +142,8 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
           <div className="calendar-weekdays" aria-hidden="true">
             {WEEKDAYS_SHORT.map((day) => <span key={day}>{day}</span>)}
           </div>
-          <div className="calendar-grid" role="group" aria-label={`${cursor.year} 年 ${cursor.monthIndex + 1} 月日历`}>
-            {grid.map((day) => {
+          <div key={monthKey} className="calendar-grid" role="group" aria-label={`${cursor.year} 年 ${cursor.monthIndex + 1} 月日历`}>
+            {visibleDates.map((day) => {
               const dayPlan = planFor(state, day);
               const dayRoutine =
                 dayPlan?.kind === 'routine'
@@ -174,6 +171,7 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
                   className={`calendar-cell ${isOutside ? 'is-outside' : ''} ${isSelected ? 'is-selected' : ''} ${isActualToday ? 'is-today' : ''}`}
                   onClick={() => selectDay(day)}
                   aria-label={`${dateWithWeekday(day)}，${label}`}
+                  aria-current={isActualToday ? 'date' : undefined}
                   aria-pressed={isSelected}
                 >
                   <span className="calendar-daynum">{Number(day.slice(8, 10))}</span>
@@ -185,7 +183,7 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
                         : undefined
                     }
                   >
-                    {dayTrained ? <Check size={14} strokeWidth={3} /> : dayLeave ? '假' : dayRoutine ? dayStyle.short : dayPlan ? '休' : '·'}
+                    {dayTrained ? <Check size={14} strokeWidth={3} /> : dayLeave ? '假' : dayRoutine ? dayStyle.short : dayPlan ? '休' : ''}
                   </span>
                   {isActualToday && <i className="calendar-today-ring" aria-hidden="true" />}
                 </button>
@@ -193,41 +191,41 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
             })}
           </div>
           <div className="calendar-legend">
-            <span><i className="legend-dot legend-done" />已完成</span>
+            <span><i className="legend-dot legend-done" />有记录</span>
             <span><i className="legend-dot legend-leave" />请假</span>
             <span><i className="legend-dot legend-rest" />休息</span>
-            <span className="calendar-legend-note">点日期看当天安排</span>
+            <span className="calendar-legend-note">{month.sets} 组完成</span>
           </div>
         </section>
 
         <aside className="calendar-side">
           <section className="card day-detail-card" aria-live="polite">
             <div className="detail-date-row">
-              <div className="detail-date-big">{Number(selectedDate.slice(8, 10))}</div>
               <div>
-                <p className="eyebrow">{isToday ? 'TODAY' : isFuture ? 'UPCOMING' : 'SELECTED DAY'}</p>
-                <h2>{dateWithWeekday(selectedDate)}</h2>
+                <h2>{isToday ? '今天 · ' : ''}{dateWithWeekday(selectedDate)}</h2>
                 <p className="detail-sub">
                   {selectedLeave
                     ? '请假 · 后续顺延'
                     : selectedTrained
-                      ? '已完成训练'
+                      ? complete ? '已完成训练' : '部分完成'
                       : selectedRoutine
-                        ? `计划训练 · 本轮第 ${selectedCycleDay ?? '—'} 天`
+                        ? selectedChoice ? '单日调整' : `计划训练 · 本轮第 ${selectedCycleDay ?? '—'} 天`
                         : selectedPlan
                           ? '休息日'
                           : '暂无安排'}
                 </p>
               </div>
               {selectedTrained ? (
-                <span className="detail-state done"><CircleCheckBig size={17} />已完成</span>
+                <span className="detail-state done"><CircleCheckBig size={17} />{complete ? '已完成' : '进行中'}</span>
               ) : selectedLeave ? (
                 <span className="detail-state leave"><CalendarOff size={16} />请假</span>
+              ) : started ? (
+                <span className="detail-state plan"><Dumbbell size={16} />进行中</span>
               ) : selectedRoutine ? (
                 <span className="detail-state plan"><Dumbbell size={16} />训练日</span>
-              ) : (
+              ) : selectedPlan ? (
                 <span className="detail-state rest"><MoonStar size={16} />休息日</span>
-              )}
+              ) : null}
             </div>
 
             {selectedTrained ? (
@@ -245,19 +243,22 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
                   </div>
                 </div>
                 <div className="detail-actions">
-                  <button type="button" className="btn btn-primary" onClick={openSelectedDay}>
+                  {canStart && !isFuture && (
+                    <button type="button" className="btn btn-primary" onClick={startWorkout}>继续训练</button>
+                  )}
+                  <button type="button" className={canStart ? 'btn btn-ghost' : 'btn btn-primary'} onClick={openSelectedDay}>
                     查看记录
                     <ArrowRight size={17} />
                   </button>
                 </div>
-                <p className="detail-footnote">打开当天可以继续编辑本机记录的重量、次数与备注。</p>
+
               </>
             ) : selectedLeave ? (
               <>
                 <div className="detail-leave-box">
                   <CalendarOff size={20} />
                   <div>
-                    <strong>这天请了假，训练没有丢。</strong>
+                    <strong>已请假</strong>
                     <p>{selectedLeave.reason ? `备注：${selectedLeave.reason}` : '后面的训练已经整体顺延一天，取消请假会自动恢复。'}</p>
                   </div>
                 </div>
@@ -266,7 +267,7 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
                     取消请假
                   </button>
                   <button type="button" className="btn btn-primary" onClick={openSelectedDay}>
-                    打开这天
+                    查看详情
                     <ArrowRight size={17} />
                   </button>
                 </div>
@@ -278,11 +279,27 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
                     {selectedStyle.short}
                   </span>
                   <div>
-                    <p className="eyebrow" style={{ color: selectedStyle.ink }}>TRAINING DAY</p>
                     <h3>{selectedRoutine.name}</h3>
                     <p>{selectedRoutine.exercises.length} 个动作 · {selectedRoutine.exercises.reduce((sum, exercise) => sum + exercise.targetSets, 0)} 组</p>
                   </div>
                   {selectedChoice && <span className="choice-tag">已调整</span>}
+                </div>
+                <div className="detail-actions detail-actions-wrap">
+                  {showLeaveAction && (
+                    <button type="button" className="btn btn-ghost btn-small" onClick={() => setLeaveOpen(true)}>
+                      <CalendarOff size={16} />
+                      请假顺延
+                    </button>
+                  )}
+                  {!started && (
+                    <button type="button" className="btn btn-ghost btn-small" onClick={() => setRoutinePickerOpen(true)}>
+                      调整当天
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-primary btn-small" onClick={isToday && canStart ? startWorkout : openSelectedDay}>
+                    {isFuture ? '查看安排' : isToday && canStart ? (started ? '继续训练' : '开始训练') : isToday ? '今日记录' : '补录训练'}
+                    <ArrowRight size={16} />
+                  </button>
                 </div>
                 {selectedRoutine.exercises.length > 0 ? (
                   <div className="detail-exercise-list">
@@ -300,26 +317,7 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
                 ) : (
                   <p className="detail-empty-copy">这个模板里还没有动作。</p>
                 )}
-                <div className="detail-actions detail-actions-wrap">
-                  {showLeaveAction && (
-                    <button type="button" className="btn btn-ghost btn-small" onClick={() => setLeaveOpen(true)}>
-                      <CalendarOff size={16} />
-                      请假顺延
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-small"
-                    onClick={() => setRoutinePickerOpen(true)}
-                  >
-                    换个模板
-                  </button>
-                  <button type="button" className="btn btn-primary btn-small" onClick={openSelectedDay}>
-                    {isFuture ? '查看当天' : isToday ? '去训练' : '打开并记录'}
-                    <ArrowRight size={16} />
-                  </button>
-                </div>
-                {selectedChoice && (
+                {selectedChoice && !started && (
                   <button type="button" className="detail-reset" onClick={resetChoice}>
                     <RotateCcw size={14} />
                     恢复周期原来的安排
@@ -331,8 +329,8 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
                 <div className="detail-rest-box">
                   <span className="detail-rest-mark"><MoonStar size={24} /></span>
                   <div>
-                    <strong>休息，也是训练的一部分。</strong>
-                    <p>好好睡一觉，吃一顿有蛋白质的饭，散散步。想加练也可以，只改这一天。</p>
+                    <strong>休息日</strong>
+                    <p>临时加练只调整当天，不改变周期。</p>
                   </div>
                 </div>
                 <div className="detail-actions detail-actions-wrap">
@@ -340,9 +338,11 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
                     {isFuture ? '排成训练日' : isPast ? '补录一次训练' : '今天想加练'}
                     <ArrowRight size={16} />
                   </button>
-                  <button type="button" className="btn btn-ghost btn-small" onClick={openSelectedDay}>
-                    打开这天
-                  </button>
+                  {selectedChoice ? (
+                    <button type="button" className="btn btn-ghost btn-small" onClick={resetChoice}>恢复周期安排</button>
+                  ) : (
+                    <button type="button" className="btn btn-ghost btn-small" onClick={openSelectedDay}>查看详情</button>
+                  )}
                 </div>
               </>
             ) : (
@@ -351,7 +351,7 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
                   <span className="detail-rest-mark"><MoonStar size={24} /></span>
                   <div>
                     <strong>这一天还没有排期。</strong>
-                    <p>周期从 {state.schedule.anchor} 开始。可以打开这天补录自由训练。</p>
+                    <p>周期从 {state.schedule.anchor} 开始。可以查看详情补录自由训练。</p>
                   </div>
                 </div>
                 <div className="detail-actions">
@@ -359,7 +359,7 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
                     排一个模板
                   </button>
                   <button type="button" className="btn btn-primary btn-small" onClick={openSelectedDay}>
-                    打开这天
+                    查看详情
                     <ArrowRight size={16} />
                   </button>
                 </div>
@@ -367,35 +367,6 @@ export function CalendarPage({ today, navigate }: CalendarPageProps) {
             )}
           </section>
 
-          <section className="card month-summary-card">
-            <div>
-              <p className="eyebrow">THIS MONTH</p>
-              <h2>{cursor.monthIndex + 1} 月的小结</h2>
-            </div>
-            <div className="month-summary-numbers">
-              <span><strong>{month.trainingDays}</strong><small>天训练</small></span>
-              <i />
-              <span><strong>{month.sets}</strong><small>组完成</small></span>
-            </div>
-            <p>
-              {month.trainingDays === 0
-                ? '这个月还没有训练记录。从今天的一组开始，也算数。'
-                : month.trainingDays >= 12
-                  ? '这个月的节奏很稳，继续保持。'
-                  : '不用追求满勤，稳定比一次练狠更重要。'}
-            </p>
-            <button type="button" className="link-btn" onClick={() => navigate('/trends')}>
-              看看整体趋势
-              <ArrowRight size={15} />
-            </button>
-          </section>
-
-          <section className="calendar-rule-card">
-            <p className="eyebrow">HOW IT WORKS</p>
-            <p><strong>请假</strong>：当天跳过，后面的训练整体顺延一天。</p>
-            <p><strong>换个模板</strong>：只改这一天，不动周期。</p>
-            <p><strong>补录</strong>：回到任何一天，都能把练过的补上。</p>
-          </section>
         </aside>
       </div>
 

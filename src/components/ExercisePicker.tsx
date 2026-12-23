@@ -1,5 +1,6 @@
+import { ExerciseThumbnail } from './ExerciseImages';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { ChevronRight, Plus, Search } from 'lucide-react';
 import { Sheet } from './Sheet';
 import { areaStyle } from '../constants';
 import { searchLibrary, type LibraryExercise } from '../data/library';
@@ -17,6 +18,7 @@ interface ExercisePickerProps {
   onPick: (exercise: LibraryExercise | { name: string; area: Area }) => void;
   areaHint?: AreaOrMixed;
   title?: string;
+  browse?: boolean;
 }
 
 const EMPTY_CATALOG = { items: [] as ExerciseGuide[], total: 0 };
@@ -27,18 +29,21 @@ export function ExercisePicker({
   onPick,
   areaHint = 'mixed',
   title = '添加动作',
+  browse = false,
 }: ExercisePickerProps) {
   const [query, setQuery] = useState('');
   const [catalog, setCatalog] = useState<{ items: ExerciseGuide[]; total: number }>(EMPTY_CATALOG);
+  const [catalogFailed, setCatalogFailed] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(false);
 
   useEffect(() => {
-    if (open) setQuery('');
-  }, [open]);
+    if (open && !browse) setQuery('');
+  }, [open, browse]);
 
   const curated = useMemo(() => searchLibrary(query), [query]);
 
   useEffect(() => {
+    setCatalogFailed(false);
     if (!open || !query.trim()) {
       setCatalog(EMPTY_CATALOG);
       setCatalogLoading(false);
@@ -57,7 +62,7 @@ export function ExercisePicker({
         if (alive) setCatalog(result);
       })
       .catch(() => {
-        if (alive) setCatalog(EMPTY_CATALOG);
+        if (alive) setCatalogFailed(true);
       })
       .finally(() => {
         if (alive) setCatalogLoading(false);
@@ -94,7 +99,7 @@ export function ExercisePicker({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={title} eyebrow="EXERCISE LIBRARY" size="tall">
+    <Sheet open={open} onClose={onClose} title={title} size="tall">
       <div className="picker-search">
         <Search size={18} aria-hidden="true" />
         <input
@@ -104,17 +109,18 @@ export function ExercisePicker({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           aria-label="搜索动作"
-          autoFocus
+          autoFocus={!browse}
         />
       </div>
       <p className="picker-hint">
-        {query.trim()
-          ? `在常用动作和 ${EXERCISE_GUIDE_COUNT.toLocaleString('zh-CN')} 个标准动作里搜索；选中后带入 3 组 × 10 次的起始目标，随时可改。`
+        {browse ? '点选动作查看训练步骤和示范图' : query.trim()
+          ? '选中后可修改组数、次数和参考重量。'
           : `精选常用动作；输入关键词可搜索 ${EXERCISE_GUIDE_COUNT.toLocaleString('zh-CN')} 个标准动作和中文步骤。`}
       </p>
       <div className="picker-list">
         {results.map((exercise) => {
           const style = areaStyle(exercise.area);
+          const guide = catalog.items.find(item => item.name === exercise.name);
           const fromCurated = curated.some((item) => item.name === exercise.name);
           return (
             <button
@@ -127,26 +133,27 @@ export function ExercisePicker({
               }}
             >
               <span className="picker-chip" style={{ background: style.soft, color: style.ink }}>
-                {style.short}
+                <ExerciseThumbnail id={EXERCISE_GUIDE_ALIASES[exercise.name] ?? guide?.id} fallback={style.short} />
               </span>
               <span className="picker-copy">
                 <strong>{exercise.name}</strong>
                 <small>
                   {style.full} ·{' '}
-                  {fromCurated
+                  {browse ? (guide?.equipment ?? '动作详解') : fromCurated
                     ? `建议 ${exercise.targetSets} 组 × ${exercise.targetReps}`
-                    : '3 组 × 10 次起步 · 点开后看「怎么练」'}
+                    : '建议 3 组 × 10 次'}
                 </small>
               </span>
-              <Plus size={17} aria-hidden="true" />
+              {browse ? <ChevronRight size={17} /> : <Plus size={17} aria-hidden="true" />}
             </button>
           );
         })}
         {catalogLoading && (
           <p className="picker-none">正在查标准动作库…</p>
         )}
-        {!results.length && !catalogLoading && (
-          <p className="picker-none">没有找到“{customName}”，可以直接把它加为自定义动作。</p>
+        {catalogFailed && <p role="alert" className="form-error-box">标准动作库加载失败。可先用常用动作，联网后再搜索。</p>}
+        {!results.length && !catalogLoading && !catalogFailed && (
+          <p className="picker-none">没有找到“{customName}”{browse ? '，请更换关键词。' : '，可以直接把它加为自定义动作。'}</p>
         )}
       </div>
       {catalog.total > catalog.items.length && (
@@ -154,7 +161,7 @@ export function ExercisePicker({
           还有 {catalog.total - catalog.items.length} 个结果，继续输入关键词缩小范围。
         </p>
       )}
-      {customName && !customExists && !catalogLoading && (
+      {!browse && customName && !customExists && !catalogLoading && (
         <form className="picker-custom" onSubmit={pickCustom}>
           <div>
             <small>找不到？</small>

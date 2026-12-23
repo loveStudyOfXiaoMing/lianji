@@ -151,7 +151,7 @@ export function AiExerciseAdvisorSheet({
     <Sheet
       open={open}
       onClose={close}
-      eyebrow="DEEPSEEK · EXERCISE ADVISOR"
+
       title="让 AI 推荐动作"
       size="tall"
       footer={

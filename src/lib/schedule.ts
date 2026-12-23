@@ -72,14 +72,14 @@ export function nextDayShift(
 }
 
 export function cycleDayNumber(schedule: CycleSchedule, date: string): number | null {
-  if (!isValidISO(date) || date < schedule.anchor) return null;
+  if (!isValidISO(date) || !isValidISO(schedule.anchor) || date < schedule.anchor || !schedule.cycle.length) return null;
   let cursor = schedule.anchor;
   let count = 0;
   while (cursor < date) {
     if (!schedule.leaves[cursor]) count += 1;
     cursor = addDays(cursor, 1);
   }
-  return schedule.leaves[date] ? null : count + 1;
+  return schedule.leaves[date] ? null : (count % schedule.cycle.length) + 1;
 }
 
 /**
