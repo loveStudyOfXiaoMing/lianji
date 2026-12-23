@@ -481,3 +481,19 @@ body:has(.workout-page) { background:#060709; }
 .picker-images-toggle[aria-pressed=true]::before { content:'✓'; color:white; line-height:17px; background:var(--blue); border-color:var(--blue); }
 .sheet .picker-toolbar .picker-search { margin-bottom:4px; }
 .sheet .picker-toolbar { padding-bottom:2px; }
+.picker-filters { display:grid; grid-template-columns:1fr 1fr auto; align-items:center; gap:8px; margin:6px 0; }
+.picker-filters select { min-width:0; width:100%; height:38px; border:0; border-radius:12px; color:var(--ink); padding:0 4px; background:#ffffff94; font:inherit; font-size:13px; }
+.sheet .picker-filters .picker-images-toggle { font-size:13px; min-height:40px; }
+.sheet .picker-toolbar .picker-hint { padding-bottom:6px; }
+.picker-credit,.pose-unavailable { color:var(--muted); font-size:12px; text-align:center; margin:8px 0 16px; }
+.picker-credit a,.animated-pose a,.pose-unavailable button { text-decoration:underline; text-underline-offset:2px; }
+.workout-page .pose-unavailable { color:var(--on-dark); }
+.animated-pose .pose-slider { position:relative; padding:0; border-radius:22px; overflow:hidden; }
+.sheet .animated-pose .pose-slider { background:white; padding:0; display:flex; }
+.sheet .animated-pose img { width:100%; height:clamp(168px,34svh,325px); mix-blend-mode:normal; }
+.workout-page .animated-pose .pose-slider { background:#fff; max-width:360px; margin-inline:auto; }
+.workout-page .animated-pose .pose-slider img { object-fit:contain; width:100%; filter:none; mix-blend-mode:normal; }
+.animated-pose .pose-slider button,.workout-page .animated-pose .pose-slider button { display:grid; place-items:center; position:absolute; right:8px; bottom:8px; color:#fff; background:#162636bd; border-radius:50%; width:40px; height:40px; backdrop-filter:blur(14px); }
+.animated-pose figcaption { text-align:center; }
+.pose-loading { position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); background:white; font-size:14px; }
+@media(max-width:350px){.picker-filters { gap:4px; } .picker-filters select { padding:0; font-size:12px; }}

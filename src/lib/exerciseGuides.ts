@@ -5,6 +5,7 @@ export interface ExerciseGuide {
   /** 中文动作名 */
   name: string;
   englishName: string;
+  keywords?: string;
   area: Area;
   equipment: string;
   target: string;
@@ -22,8 +23,7 @@ interface CatalogEntry {
   steps: string[];
 }
 
-/** 1324 个标准动作（中文步骤来自 exercises-dataset 的 MIT 文本部分）。 */
-export const EXERCISE_GUIDE_COUNT = 1324;
+export const EXERCISE_GUIDE_COUNT = 1324 + 1157 - 416;
 
 /**
  * 自带常用动作的口语化中文名 → 标准动作目录编号，用作中文名称索引。
@@ -78,7 +78,7 @@ export const EXERCISE_GUIDE_ALIASES: Record<string, string> = {
   坐姿腿屈伸: '0585',
   坐姿腿弯举: '0599',
   站姿提踵: '1372',
-  杠铃臀推: '1409',
+  杠铃臀推: 'oe-barbell-hip-thrust',
   相扑硬拉: '0117',
   坐姿髋外展: '0597',
   杠铃弯举: '0031',
@@ -225,9 +225,12 @@ let catalogByEnglish: Map<string, string> | null = null;
 /** 首次打开动作库或「怎么练」时懒加载完整目录。 */
 export function loadExerciseCatalog(): Promise<ExerciseGuide[]> {
   if (!catalogPromise) {
-    catalogPromise = import('../data/exerciseCatalog.json').then((module) => {
+    catalogPromise = Promise.all([import('../data/exerciseCatalog.json'), import('../data/openExercises.json')]).then(([module, open]) => {
       const raw = module.default as unknown as Record<string, CatalogEntry>;
-      const list = Object.entries(raw).map(([id, entry]) => buildGuide(id, entry));
+      const extra = open.default as unknown as Record<string, CatalogEntry & { keywords: string }>;
+      const list = [...new Set([...Object.keys(raw), ...Object.keys(extra)])].map(id => ({
+        ...buildGuide(id, raw[id] ?? extra[id]), keywords: extra[id]?.keywords,
+      }));
       catalogById = new Map(list.map((guide) => [guide.id, guide]));
       catalogByName = new Map();
       catalogByEnglish = new Map();
@@ -271,7 +274,7 @@ export interface CatalogSearchResult {
 
 export function matchesGuide(guide: ExerciseGuide, query: string): boolean {
   return !query || guide.id === query || !!aliasesById.get(guide.id)?.some(name => name.includes(query)) || [
-    guide.name, guide.englishName, guide.equipment,
+    guide.name, guide.englishName, guide.keywords, guide.equipment,
     AREA_LABELS[guide.area], guide.target, ...guide.secondary,
   ].join(' ').toLowerCase().includes(query.toLowerCase());
 }

@@ -1,8 +1,8 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ChevronRight, Plus, Search } from 'lucide-react';
-import { ExerciseThumbnail, hasIllustration } from './ExerciseImages';
+import { ExerciseThumbnail, hasIllustration, PoseCredit } from './ExerciseImages';
 import { Sheet } from './Sheet';
-import { areaStyle } from '../constants';
+import { AREA_OPTIONS, areaStyle } from '../constants';
 import type { LibraryExercise } from '../data/library';
 import { loadExerciseCatalog, type ExerciseGuide } from '../lib/exerciseGuides';
 import { pickerEntries, type PickerEntry } from '../lib/pickerEntries';
@@ -51,6 +51,8 @@ export function ExercisePicker({
 }: ExercisePickerProps) {
   const [query, setQuery] = useState('');
   const [illustrated, setIllustrated] = useState(false);
+  const [area, setArea] = useState('');
+  const [equipment, setEquipment] = useState('');
   const [catalog, setCatalog] = useState<ExerciseGuide[]>([]);
   const [catalogFailed, setCatalogFailed] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -72,34 +74,45 @@ export function ExercisePicker({
   }, [open, catalog.length]);
 
   const matches = useMemo(() => pickerEntries(catalog, query), [catalog, query]);
-  const withImages = useMemo(() => matches.filter(item => hasIllustration(item.id)), [matches]);
-  const results = illustrated ? withImages : matches;
+  const tools = useMemo(() => [...new Set(catalog.flatMap(guide => guide.equipment.split('、')))]
+    .sort((a,b) => a.localeCompare(b, 'zh-CN')), [catalog]);
+  const filtered = useMemo(() => matches.filter(item =>
+    (!area || item.exercise.area === area) && (!equipment || item.equipment?.split('、').includes(equipment))
+  ), [matches, area, equipment]);
+  const withImages = useMemo(() => filtered.filter(item => hasIllustration(item.id)), [filtered]);
+  const results = illustrated ? withImages : filtered;
   const visible = Math.min(limit, results.length);
   const hasMore = visible < results.length;
 
   useLayoutEffect(() => {
     const body = list.current?.closest('.sheet-body');
     if (open && body) body.scrollTop = savedScroll.current;
-  }, [open, query, illustrated]);
+  }, [open, query, illustrated, area, equipment]);
 
   useEffect(() => {
     const button = more.current;
     const root = button?.closest('.sheet-body');
-    if (!open || !hasMore || !button || !root || !window.IntersectionObserver) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) setLimit(limit + PAGE_SIZE);
-    }, { root, rootMargin: '0px 0px 320px 0px' });
-    observer.observe(button);
-    return () => observer.disconnect();
-  }, [open, hasMore, limit, query, illustrated]);
+    if (!open || !hasMore || !button || !root) return;
+    const check = () => {
+      if (root.scrollHeight - root.scrollTop - root.clientHeight < 320) setLimit(limit + PAGE_SIZE);
+    };
+    root.addEventListener('scroll', check, { passive: true });
+    check();
+    return () => root.removeEventListener('scroll', check);
+  }, [open, hasMore, limit, query, illustrated, area, equipment]);
 
   const search = (value: string) => {
     savedScroll.current = 0;
     setLimit(PAGE_SIZE);
     setQuery(value);
   };
-  const close = () => {
+  const resetFilters = () => {
+    setArea('');
+    setEquipment('');
     setIllustrated(false);
+  };
+  const close = () => {
+    resetFilters();
     search('');
     onClose();
   };
@@ -107,7 +120,7 @@ export function ExercisePicker({
     if (browse) {
       savedScroll.current = list.current?.closest('.sheet-body')?.scrollTop ?? 0;
     } else {
-      setIllustrated(false);
+      resetFilters();
       setQuery('');
       setLimit(PAGE_SIZE);
     }
@@ -140,11 +153,22 @@ export function ExercisePicker({
             autoFocus={!browse}
           />
         </div>
-        <p className="picker-hint" aria-live="polite">
+        <div className="picker-filters">
+          <select aria-label="筛选部位" value={area} onChange={e => { search(query); setArea(e.target.value); }}>
+            <option value="">全部部位</option>
+            {AREA_OPTIONS.map(a => <option key={a} value={a}>{areaStyle(a).full}</option>)}
+          </select>
+          <select aria-label="筛选器械" value={equipment} onChange={e => { search(query); setEquipment(e.target.value); }}>
+            <option value="">全部器械</option>
+            {tools.map(t => <option key={t}>{t}</option>)}
+          </select>
           {loading ? <span>正在加载动作库…</span> : <button type="button" aria-pressed={illustrated}
             className="picker-images-toggle" onClick={() => { search(query); setIllustrated(!illustrated); }}>
-            仅看有图 · {withImages.length}
+            仅看有图
           </button>}
+        </div>
+        <p className="picker-hint" aria-live="polite">
+          <span>{catalogFailed ? '仅常用动作' : '有图 ' + withImages.length.toLocaleString('zh-CN')}</span>
           {!loading && <span>已显示 {visible.toLocaleString('zh-CN')} / {results.length.toLocaleString('zh-CN')}</span>}
         </p>
       </div>
@@ -155,8 +179,8 @@ export function ExercisePicker({
           <ExerciseRow key={entry.id} entry={entry} browse={browse} choose={choose} />
         ))}
         {!results.length && !loading && !catalogFailed && (
-          <p className="picker-none">{illustrated && matches.length
-            ? <button type="button" className="text-btn" onClick={() => setIllustrated(false)}>暂无配图，查看全部 {matches.length} 个结果</button>
+          <p className="picker-none">{matches.length
+            ? <button type="button" className="text-btn" onClick={resetFilters}>清除筛选，查看全部 {matches.length} 个结果</button>
             : <>没有找到“{customName}”{browse ? '，请更换关键词。' : '，可以直接把它加为自定义动作。'}</>}</p>
         )}
       </div>
@@ -167,6 +191,7 @@ export function ExercisePicker({
       ) : !loading && !catalogFailed && visible > 0 && (
         <p className="picker-end">已显示全部 {visible.toLocaleString('zh-CN')} 个动作</p>
       )}
+      {!hasMore && !loading && <p className="picker-credit">动画与缩略图（已缩放） · <PoseCredit /></p>}
       {!browse && customName && !customExists && !loading && (
         <form className="picker-custom" onSubmit={pickCustom}>
           <div>

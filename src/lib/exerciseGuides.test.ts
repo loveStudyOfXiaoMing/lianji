@@ -29,10 +29,11 @@ describe('exercises-dataset 中文动作说明', () => {
     expect(new Set(filtered.map(row => row.id)).size).toBe(filtered.length);
   });
 
-  it('加载 1,324 个动作，每个都有中文步骤和中文名称', async () => {
+  it('保留原目录并合入独立新条目，每个都有中文步骤和中文名称', async () => {
     const catalog = await loadExerciseCatalog();
-    expect(EXERCISE_GUIDE_COUNT).toBe(1324);
-    expect(catalog).toHaveLength(1324);
+    expect(catalog.filter(row => /^\d{4}$/.test(row.id))).toHaveLength(1324);
+    expect(catalog).toHaveLength(EXERCISE_GUIDE_COUNT);
+    for (const item of catalog) expect((await getExerciseGuide(item.name))?.id, item.name).toBe(item.id);
     for (const guide of catalog) {
       expect(guide.steps.length).toBeGreaterThan(0);
       expect(guide.name.trim().length).toBeGreaterThan(0);

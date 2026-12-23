@@ -172,7 +172,7 @@ export function AiExerciseAdvisorSheet({
         <div>
           <strong>说说你想怎么练。</strong>
           <p>
-            告诉 DeepSeek 目标部位、可用器械、时长和偏好，它只会从 1,324 个标准动作里挑选，并给出建议组数、次数和理由。
+            告诉 DeepSeek 目标部位、可用器械、时长和偏好，它会从动作库里挑选，并给出建议组数、次数和理由。
           </p>
         </div>
       </div>

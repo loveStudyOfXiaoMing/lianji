@@ -65,3 +65,17 @@ licences as described above.
   For each ID in `src/data/exerciseImages.json`, the original file name is the
   mapped slug followed by `-1.png` or `-2.png`.
 - The SVG diagrams (slugs starting with `lianji-`) are original to Lianji. The PNG naming rule above applies only to Everkinetic entries.
+
+## Open Exercises Dataset
+
+[Open Exercises Dataset](https://github.com/laurentwu/open-exercises-dataset)
+by Laurent Wu, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Version 0.2.0, commit 02e4fd1a676455a4a7624d8d2d96cb8e2fd59e70.
+
+- The WebP animations in public/poses are unmodified. The static previews in
+  public/poses/thumb are resized frames encoded as WebP on white.
+- Exercise names, Chinese steps, aliases and taxonomy in src/data/openExercises.json
+  are selected, regrouped and renamed for this app. The pose index and
+  scripts/sources/openMatches.json map the source slugs to stable exercise IDs.
+  Existing exercises retain their previous instructions and source notices.
+- No endorsement by the original authors is implied.

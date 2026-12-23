@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { areaStyle } from '../constants';
 import { getExerciseGuide, type ExerciseGuide } from '../lib/exerciseGuides';
-import { ExerciseImages } from './ExerciseImages';
+import { ExerciseImages, PoseCredit } from './ExerciseImages';
 import { Sheet } from './Sheet';
 
 interface ExerciseGuideSheetProps {
@@ -88,13 +88,13 @@ export function ExerciseGuideSheet({ name, onClose }: ExerciseGuideSheetProps) {
               </li>
             ))}
           </ol>
-          <p className="guide-source">
+          {guide.id.startsWith('oe-') ? <p className="guide-source">动作说明与图解来自 <PoseCredit />，已整理名称与分类。</p> : <p className="guide-source">
             动作说明文本来自{' '}
             <a href="https://github.com/hasaneyldrm/exercises-dataset" target="_blank" rel="noreferrer">
               exercises-dataset（MIT）
             </a>
             ，中文为数据集内置译文。仅供动作参考，训练时如有不适请停下。
-          </p>
+          </p>}
         </>
       ) : (
         <div className="guide-empty">

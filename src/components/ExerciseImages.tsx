@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import poseIndex from '../data/poseIndex.json';
 import illustrations from '../data/exerciseImages.json';
 import { getExerciseGuide, type ExerciseGuide } from '../lib/exerciseGuides';
 
+const poses: Record<string, string> = poseIndex;
+
 export function hasIllustration(id: string) {
-  return Object.hasOwn(illustrations, id);
+  return Object.hasOwn(illustrations, id) || Object.hasOwn(poses, id);
 }
 
 function isDiagram(id: string) {
-  return hasIllustration(id) && illustrations[id as keyof typeof illustrations].startsWith('lianji-');
+  return illustrations[id as keyof typeof illustrations]?.startsWith('lianji-');
 }
 
 const variants: Record<string, string> = {
@@ -32,19 +35,61 @@ export function ExerciseThumbnail({ id, name, fallback }: { id?: string; name?: 
     return () => { active = false; };
   }, [id, name]);
   const key = id ?? (resolved?.name === name ? resolved?.id : undefined);
-  if (!key || !hasIllustration(key) || failed === key) return <>{fallback}</>;
+  if (!key || !hasIllustration(key) || failed === 'static-' + key) return <>{fallback}</>;
+  if (poses[key] && failed !== key) return <img loading="lazy" decoding="async" width="48" height="48" alt=""
+    src={`./poses/thumb/${poses[key]}.webp`} onError={() => setFailed(key)} />;
+  if (!Object.hasOwn(illustrations, key)) return <>{fallback}</>;
   return <img loading="lazy" width="48" height="48" alt=""
-    src={`./exercises/${key}-1.${isDiagram(key) ? 'svg' : 'webp'}`} onError={() => setFailed(key)} />;
+    src={`./exercises/${key}-1.${isDiagram(key) ? 'svg' : 'webp'}`} onError={() => setFailed('static-' + key)} />;
 }
 
-export function ExerciseImages({ guide, detail = false }: { guide: ExerciseGuide; detail?: boolean }) {
+export function PoseCredit() {
+  return <><a href="https://github.com/laurentwu/open-exercises-dataset" target="_blank" rel="noreferrer">Laurent Wu · Open Exercises</a>
+    {' · '}<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></>;
+}
+
+type ImageProps = { guide: ExerciseGuide; detail?: boolean };
+
+export function ExerciseImages(props: ImageProps) {
+  const slug = poses[props.guide.id];
+  return slug ? <AnimatedPose key={slug} {...props} slug={slug} /> : <StaticPose key={props.guide.id} {...props} />;
+}
+
+function AnimatedPose({ guide, detail, slug }: ImageProps & { slug: string }) {
+  const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!loading || failed) return;
+    const timer = window.setTimeout(() => setFailed(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [loading, failed, playing]);
+  if (failed) return <>
+    <p className="pose-unavailable" role="status">动画未加载 · <button type="button" onClick={() => { setLoading(true); setFailed(false); }}>重试</button></p>
+    <StaticPose guide={guide} detail={detail} />
+  </>;
+  return <figure className={detail ? 'pose-detail animated-pose' : 'pose-viewer animated-pose'}>
+    <div className="pose-slider">
+      <img key={String(playing)} src={`./poses/${playing ? '' : 'thumb/'}${slug}.webp`}
+        fetchPriority="high" alt={guide.name + (playing ? ' · 动作演示' : ' · 动作预览')}
+        onLoad={() => setLoading(false)} onError={() => setFailed(true)} />
+      {loading && <span role="status" className="pose-loading">正在加载图解…</span>}
+      <button type="button" aria-label={playing ? '停止演示' : '播放演示'} onClick={() => { setLoading(true); setPlaying(!playing); }}>
+        {playing ? <Pause size={17} /> : <Play size={17} />}
+      </button>
+    </div>
+    <figcaption><PoseCredit /></figcaption>
+  </figure>;
+}
+
+function StaticPose({ guide, detail = false }: ImageProps) {
   const [frame, setFrame] = useState(1);
   const [failed, setFailed] = useState(false);
   const id = guide.id;
   const original = isDiagram(id);
-  const available = hasIllustration(id);
+  const available = Object.hasOwn(illustrations, id);
   if (!available || failed) {
-    if (detail) return null;
+    if (detail) return <p className="pose-unavailable">暂无示范图，可查看下方动作步骤</p>;
     return (
       <div className="pose-fallback">
         <strong>{guide.target} · {guide.equipment}</strong>

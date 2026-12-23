@@ -74,6 +74,24 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,webp,svg,ico,webmanifest,woff2}'],
+        globIgnores: ['**/poses/**'],
+        runtimeCaching: [{
+          urlPattern: /\/poses\/[a-z0-9-]+\.webp$/,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'lianji-poses-v1',
+            expiration: { maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 90 },
+            cacheableResponse: { statuses: [200] },
+          },
+        }, {
+          urlPattern: /\/poses\/thumb\/[a-z0-9-]+\.webp$/,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'lianji-preview-v1',
+            expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            cacheableResponse: { statuses: [200] },
+          },
+        }],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,
