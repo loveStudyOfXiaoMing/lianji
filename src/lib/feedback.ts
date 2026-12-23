@@ -4,7 +4,7 @@ function getAudioContext(): AudioContext | null {
   try {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
-    if (!audioContext) audioContext = new Ctor();
+    if (!audioContext || audioContext.state === 'closed') audioContext = new Ctor();
     return audioContext;
   } catch {
     return null;
@@ -14,14 +14,14 @@ function getAudioContext(): AudioContext | null {
 /** 在用户点击“完成一组”的手势里调用，让稍后的计时结束提示音在 iOS 上更有机会播放。 */
 export function unlockAudio(): void {
   const context = getAudioContext();
-  if (context?.state === 'suspended') void context.resume().catch(() => undefined);
+  if (context && context.state !== 'running') void context.resume().catch(() => undefined);
 }
 
 export function playRestChime(): void {
   const context = getAudioContext();
   if (!context) return;
   try {
-    if (context.state === 'suspended') void context.resume();
+    unlockAudio();
     const now = context.currentTime;
     [880, 1174.66].forEach((frequency, index) => {
       const oscillator = context.createOscillator();

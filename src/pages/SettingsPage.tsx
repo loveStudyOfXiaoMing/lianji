@@ -4,46 +4,26 @@ import {
   type ChangeEvent,
 } from 'react';
 import {
-  BookOpen,
-  CalendarDays,
   ChevronRight,
   Download,
   ShieldCheck,
-  Smartphone,
-  Sparkles,
-  Timer,
   Trash2,
   Upload,
-  UserRound,
 } from 'lucide-react';
-import { APP_VERSION, areaStyle, DEEPSEEK_MODELS } from '../constants';
+import { areaStyle, DEEPSEEK_MODELS } from '../constants';
 import { clearLocalState, createInitialState } from '../lib/seed';
 import { backupText, parseBackup } from '../lib/storage';
 import { doneSetCount, hasDoneSets, isSessionComplete } from '../lib/session';
-import {
-  shortDate,
-  todayISO,
-} from '../lib/date';
 import { useFitness } from '../store';
 import type { AppState } from '../types';
 import { ConfirmSheet } from '../components/Sheet';
 import { DeepSeekSheet } from '../components/DeepSeekSheet';
 import { ProfileSheet } from '../components/ProfileSheet';
+import { playRestChime } from '../lib/feedback';
 
 interface SettingsPageProps {
   today: string;
   navigate: (path: string) => void;
-}
-
-function isRunningStandalone(): boolean {
-  try {
-    return (
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true
-    );
-  } catch {
-    return false;
-  }
 }
 
 export function SettingsPage({ today, navigate }: SettingsPageProps) {
@@ -72,7 +52,6 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
       return routine ? areaStyle(routine.area).label : '休';
     })
     .join(' → ');
-  const standalone = isRunningStandalone();
 
   const exportBackup = () => {
     const blob = new Blob([backupText(state)], { type: 'application/json;charset=utf-8' });
@@ -129,10 +108,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
 
   return (
     <div className="page settings-page">
-      <header className="page-intro">
-        <h1>设置</h1>
-      </header>
-
+      <h1 className="sr-only">设置</h1>
       <div className="settings-grid">
         <div className="settings-col">
           <section className="profile-card">
@@ -140,10 +116,9 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
               <div className="profile-avatar">{initial}</div>
               <div className="profile-copy">
                 <h2>{state.settings.name.trim() || '训练者'}</h2>
-                <p>{shortDate(state.schedule.anchor)} 开始训练</p>
+                <p>周期起始于 {state.schedule.anchor}</p>
               </div>
               <button type="button" className="profile-edit" onClick={() => setProfileOpen(true)}>
-                <UserRound size={16} />
                 编辑
               </button>
             </div>
@@ -162,15 +137,13 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
             </div>
             <div className="settings-list">
               <button type="button" className="settings-row" onClick={() => navigate('/settings/plan')}>
-                <span className="settings-row-icon"><CalendarDays size={20} /></span>
                 <span className="settings-row-copy">
                   <strong>训练计划</strong>
-                  <small>{cycleText} · {state.schedule.cycle.length} 天一轮</small>
+                  <small>{cycleText ? cycleText + ' · ' + state.schedule.cycle.length + ' 天一轮' : '尚未安排周期'}</small>
                 </span>
                 <ChevronRight size={18} />
               </button>
               <button type="button" className="settings-row" onClick={() => setProfileOpen(true)}>
-                <span className="settings-row-icon"><Timer size={20} /></span>
                 <span className="settings-row-copy">
                   <strong>默认组间休息</strong>
                   <small>用于未单独设置的动作</small>
@@ -178,6 +151,18 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
                 <span className="settings-row-value">{state.settings.restSec} 秒</span>
                 <ChevronRight size={18} />
               </button>
+                <div className="settings-row rest-sound">
+                  <span className="settings-row-copy">
+                    <strong>休息结束提示音</strong>
+                    <small>关闭声音后仍有网页弹窗</small>
+                  </span>
+                  <button type="button" className="text-btn" onClick={playRestChime}>试听</button>
+                  <button type="button" className="sound-switch" role="switch" aria-label="休息结束提示音"
+                    aria-checked={state.settings.restSound}
+                    onClick={() => setState(prev => ({
+                      ...prev, settings: { ...prev.settings, restSound: !prev.settings.restSound },
+                    }))} />
+                </div>
             </div>
           </section>
 
@@ -189,7 +174,6 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
             </div>
             <div className="integration-grid">
               <button type="button" className="integration-card" onClick={() => setDeepSeekOpen(true)}>
-                <span className="integration-logo ds-logo-soft"><Sparkles size={23} /></span>
                 <span className="integration-copy">
                   <span className="integration-title-row">
                     <strong>DeepSeek</strong>
@@ -214,7 +198,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
               <div>
                 <h2>数据与隐私</h2>
               </div>
-              <span className="local-priority"><ShieldCheck size={15} />本地优先</span>
+
             </div>
             <p className="settings-note">
               训练、模板、体重和复盘仅保存在当前浏览器。换设备或清理浏览器数据前，请先导出备份。
@@ -248,49 +232,6 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
               清空这台设备上的所有数据
             </button>
           </section>
-
-          <section className="install-card">
-            <div className="install-card-copy">
-              <span className="install-icon"><Smartphone size={23} /></span>
-              <div>
-                <h2>{standalone ? '已经在主屏幕里运行' : '把它放到 iPhone 主屏幕'}</h2>
-                <p>
-                  {standalone
-                    ? '现在就是全屏 App 体验，断网也能打开使用。'
-                    : '用 Safari 打开本页，点底部「分享」→「添加到主屏幕」→「添加」。之后像 App 一样全屏打开，离线也能记录。'}
-                </p>
-              </div>
-            </div>
-            {!standalone && (
-              <div className="install-steps">
-                <span><i>1</i>Safari 底部「分享」</span>
-                <ChevronRight size={14} />
-                <span><i>2</i>「添加到主屏幕」</span>
-                <ChevronRight size={14} />
-                <span><i>3</i>点「添加」</span>
-              </div>
-            )}
-          </section>
-
-          <section className="card settings-block quick-help-card">
-            <div className="section-heading">
-              <div>
-                <h2>使用说明</h2>
-              </div>
-              <BookOpen size={19} className="heading-icon" />
-            </div>
-            <ul className="help-list">
-              <li><strong>请假不会“吃掉”训练：</strong>请假当天不消耗周期位置，后面的训练和休息日整体顺延一天；取消请假自动恢复。</li>
-              <li><strong>换模板只改一天：</strong>周期保持不变，适合今天器械被占或状态想换个练法。</li>
-              <li><strong>勾选即保存：</strong>每改一次重量、次数或完成状态都会自动保存到本机；全组完成时会记录完成时间。</li>
-              <li><strong>练后记录：</strong>点「结束本组」开始休息，核对实际重量和次数后点「确认记录」，本组才计入统计。</li>
-              <li><strong>动作怎么练：</strong>训练时点「怎么练」，可查看这个动作的中文步骤、器械和目标肌群。</li>
-            </ul>
-          </section>
-
-          <footer className="settings-footer">
-            <span>练迹 · LIANJI · v{APP_VERSION}</span>
-          </footer>
         </div>
       </div>
 

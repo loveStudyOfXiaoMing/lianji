@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
-  Bell,
   BookOpen,
   Check,
   CircleCheckBig,
@@ -16,7 +15,8 @@ import {
 import { routeToPath, type AppRoute } from '../routes';
 import { areaStyle } from '../constants';
 import { formatClock } from '../lib/date';
-import { playRestChime, tapHaptic, unlockAudio } from '../lib/feedback';
+import { tapHaptic, unlockAudio } from '../lib/feedback';
+import { RestAlert } from '../components/RestAlert';
 import { getExerciseGuide, type ExerciseGuide } from '../lib/exerciseGuides';
 import { locateCurrentSet, restSecondsFor } from '../lib/guided';
 import {
@@ -47,7 +47,7 @@ interface RunState {
   restDurationMs: number;
   setStartedAt: number | null;
   reminder: boolean;
-  draft?: Pick<SetLog, 'id' | 'weight' | 'reps'> & { endedAt: number };
+  draft?: Pick<SetLog, 'id' | 'weight' | 'reps'> & { endedAt: number; acknowledged?: boolean };
 }
 
 function freshRun(): RunState {
@@ -116,13 +116,14 @@ function previousDoneSet(
 
 function targetLabel(targetReps: string | undefined): string {
   if (!targetReps) return '—';
-  if (/\d/.test(targetReps) && !/秒|米/.test(targetReps)) return `${targetReps} 次`;
+  if (/\d/.test(targetReps) && !/秒|分钟|米/.test(targetReps)) return `${targetReps} 次`;
   return targetReps;
 }
 
 function setSummary(set: SetLog | null): string {
   if (!set) return '';
-  const weight = set.weight == null ? '自重' : `${set.weight} kg`;
+  if (set.weight == null) return (set.reps ?? '—') + ' 次';
+  const weight = `${set.weight} kg`;
   return `${weight} × ${set.reps ?? '—'} 次`;
 }
 
@@ -166,6 +167,7 @@ function GuidedWorkout({
 }) {
   const { state, setState, notify } = useFitness();
   const current = locateCurrentSet(session);
+  const minutes = current?.exercise.targetReps?.includes('分钟') ?? false;
   const [run, setRun] = useState<RunState>(() => readSavedRun(session.id, current?.set.id) ?? freshRun());
   const [now, setNow] = useState(() => Date.now());
   const [queueOpen, setQueueOpen] = useState(false);
@@ -182,6 +184,7 @@ function GuidedWorkout({
   const lastSet = totalSets === doneSets + 1;
   const restMs = restSecondsFor(current?.exercise, state.settings.restSec) * 1000;
   const loggingRest = run.draft ? Math.max(0, run.draft.endedAt + restMs - now) : 0;
+  const loggingAlert = phase === 'logging' && !lastSet && !loggingRest && !run.draft?.acknowledged;
   const progress = totalSets > 0 ? doneSets / totalSets : 0;
   const isToday = session.date === today;
   const exitPath = origin?.name === 'calendar' ? `/calendar/${session.date}`
@@ -215,10 +218,7 @@ function GuidedWorkout({
   useEffect(() => {
     if (phase !== 'rest' || !run.restDeadline || now < run.restDeadline) return;
     setRun({ ...freshRun(), reminder: true });
-    playRestChime();
-    tapHaptic(120);
-    notify('休息结束，开始下一组', 'success');
-  }, [now, phase, run.restDeadline, notify]);
+  }, [now, phase, run.restDeadline]);
 
   useEffect(() => {
     const key = runStorageKey(session.id);
@@ -240,7 +240,7 @@ function GuidedWorkout({
   const startSet = () => {
     if (!current || phase !== 'ready') return;
     const timestamp = Date.now();
-    unlockAudio();
+    if (state.settings.restSound) unlockAudio();
     tapHaptic(8);
     setNow(timestamp);
     setRun({
@@ -276,14 +276,14 @@ function GuidedWorkout({
     }));
     setNow(timestamp);
     tapHaptic(20);
-    unlockAudio();
+    if (state.settings.restSound) unlockAudio();
     if (isSessionComplete(updated)) {
       setRun({ ...freshRun(), phase: 'complete' });
       notify('训练完成，做得漂亮！', 'success');
       return;
     }
     if (timestamp >= endedAt + restMs) {
-      setRun({ ...freshRun(), reminder: true });
+      setRun({ ...freshRun(), reminder: !run.draft.acknowledged });
       return;
     }
     setRun({
@@ -310,6 +310,13 @@ function GuidedWorkout({
   const skipRest = () => {
     setNow(Date.now());
     setRun({ ...freshRun(), phase: 'ready', reminder: false });
+  };
+
+  const extendAfterAlert = () => {
+    const timestamp = Date.now();
+    if (state.settings.restSound) unlockAudio();
+    setNow(timestamp);
+    setRun({ ...freshRun(), phase: 'rest', restDeadline: timestamp + 30_000, restDurationMs: 30_000 });
   };
 
   return (
@@ -353,14 +360,16 @@ function GuidedWorkout({
       ) : (
         <div className="workout-layout">
           <main className="workout-stage-wrap">
-            {phase === 'ready' && run.reminder && current && (
-              <div className="workout-reminder" role="alert" aria-live="assertive">
-                <span className="workout-reminder-icon"><Bell size={18} /></span>
-                <div>
-                  <strong>休息结束，开始下一组</strong>
-                  <span>{current.exercise.name} · 第 {current.setIndex + 1} 组</span>
-                </div>
-              </div>
+            {current && ((phase === 'ready' && run.reminder) || loggingAlert) && (
+              <RestAlert
+                blocked={queueOpen || guideName !== null}
+                message={loggingAlert ? '本组还没确认，请先填写实际重量和次数。'
+                  : `${current.exercise.name} · 第 ${current.setIndex + 1} 组`}
+                onDismiss={loggingAlert ? () => setRun(prev => prev.draft
+                  ? { ...prev, draft: { ...prev.draft, acknowledged: true } } : prev) : skipRest}
+                onStart={loggingAlert ? undefined : startSet}
+                onExtend={loggingAlert ? undefined : extendAfterAlert}
+              />
             )}
 
             <div className="workout-progress">
@@ -368,7 +377,7 @@ function GuidedWorkout({
                 <span>已完成 <strong>{doneSets}</strong> / {totalSets} 组</span>
                 <span>{Math.round(progress * 100)}%</span>
               </div>
-              <ProgressBar value={progress} color="var(--blue)" label="本次训练完成进度" />
+              <ProgressBar value={progress} color="#9ad8ff" label="本次训练完成进度" />
             </div>
 
             {current ? (
@@ -393,8 +402,8 @@ function GuidedWorkout({
                       value={restFraction}
                       size={184}
                       stroke={10}
-                      color="var(--blue)"
-                      trackColor="#dae9ef"
+                      color="#afe1ff"
+                      trackColor="#ffffff20"
                       ariaLabel={`休息还剩 ${formatClock(restRemainingMs)}`}
                     >
                       <strong className="workout-countdown">{formatClock(restRemainingMs)}</strong>
@@ -418,12 +427,19 @@ function GuidedWorkout({
                   <div className="workout-controls card" aria-label="本组操作">
                     <div className="workout-set-line">
                       <strong>第 {current.setIndex + 1} 组 <small>/ {current.exercise.sets.length}</small></strong>
-                      {phase === 'logging' ? <span role="status">练后记录</span> : (
-                        <span>目标 {current.set.weight != null && `${current.set.weight} kg × `}{targetLabel(current.exercise.targetReps)}</span>
-                      )}
+                      <span role="status">{phase === 'logging' ? '练后记录' : phase === 'working' ? '进行中' : '本组目标'}</span>
                     </div>
+                    {phase !== 'logging' && (
+                      <div className="set-target">
+                        {!minutes && <div><span>重量</span>{current.set.weight == null ? <strong className="unset-weight">未设定</strong> : <><strong>{current.set.weight}</strong><small>kg</small></>}</div>}
+                        <div><span>目标</span><strong>{targetLabel(current.exercise.targetReps).replace(/\s*(次|分钟)$/, '')}</strong>
+                          {minutes ? <small>分钟</small> : targetLabel(current.exercise.targetReps).endsWith(' 次') && <small>次</small>}
+                        </div>
+                      </div>
+                    )}
                     {phase === 'logging' && run.draft && (
                       <SetInputs
+                        minutes={minutes}
                         key={current.set.id}
                         initialWeight={run.draft.weight}
                         initialReps={run.draft.reps}
@@ -528,10 +544,12 @@ function GuidedWorkout({
 }
 
 function SetInputs({
+  minutes,
   initialWeight,
   initialReps,
   onPatch,
 }: {
+  minutes: boolean;
   initialWeight: number | null;
   initialReps: number | null;
   onPatch: (patch: Partial<Pick<SetLog, 'weight' | 'reps'>>) => void;
@@ -553,10 +571,10 @@ function SetInputs({
   };
 
   return (
-    <div className="workout-entry-grid">
-      {(['weight', 'reps'] as const).map(field => {
+    <div className="workout-entry-grid" style={minutes ? { gridTemplateColumns: '1fr' } : undefined}>
+      {(['weight', 'reps'] as const).filter(field => !minutes || field === 'reps').map(field => {
         const isWeight = field === 'weight';
-        const label = isWeight ? '重量' : '次数';
+        const label = isWeight ? '重量' : minutes ? '时长（分钟）' : '次数';
         const value = isWeight ? weight : reps;
         const change = isWeight ? changeWeight : changeReps;
         const adjust = (sign: number) => {
@@ -572,6 +590,7 @@ function SetInputs({
                 onFocus={event => event.currentTarget.select()}
                 id={`workout-${field}-input`}
                 type="text"
+                data-length={value.length > 4 ? "long" : undefined}
                 inputMode={isWeight ? 'decimal' : 'numeric'}
                 autoComplete="off"
                 placeholder="—"

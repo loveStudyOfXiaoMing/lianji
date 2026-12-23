@@ -8,8 +8,10 @@ import {
   startOfWeek,
   weekdayIndex,
 } from './date';
-import { createInitialState, SEED_ROUTINE_IDS } from './seed';
+import { createInitialState } from './seed';
+import sample from '../../scripts/sample-state.json';
 import {
+  adjustToday,
   applyNewCycle,
   cancelLeave,
   markLeave,
@@ -31,14 +33,75 @@ import {
 } from './stats';
 import { backupText, hydrateState, parseBackup } from './storage';
 
+const SEED_ROUTINE_IDS = { chest: 'seed-chest', back: 'seed-back', shoulders: 'seed-shoulders', legs: 'seed-legs' };
+
+it('新建及清空后无预置周期，空模板也能保存和恢复体重', () => {
+  const state = createInitialState();
+  expect(state.routines).toEqual([]);
+  expect(state.schedule.cycle).toEqual([]);
+  expect(planForDate(state.schedule, [], state.schedule.anchor)).toBeNull();
+  state.weighIns.push({ id: 'w', weight: 70, date: state.schedule.anchor, createdAt: 1 });
+  expect(parseBackup(backupText(state))?.weighIns).toEqual(state.weighIns);
+});
+
 function baseState(): AppState {
-  return createInitialState(new Date(2026, 11, 22, 12));
+  const state = hydrateState(sample)!;
+  state.schedule.anchor = '2026-12-22';
+  return state;
 }
 
 function routineAt(state: AppState, date: string): string | null {
   const plan = planForDate(state.schedule, state.routines, date);
   return plan?.kind === 'routine' ? plan.routineId : null;
 }
+
+describe('调整今天', () => {
+  const rest = '2026-12-26';
+  const { chest, back, shoulders, legs } = SEED_ROUTINE_IDS;
+  const sequence = (state: AppState) => Array.from({ length: 5 }, (_, i) => routineAt(state, addDays(rest, i)));
+
+  it('休息日改练胸，从今天对齐，保留过去的排期及备份', () => {
+    const state = baseState();
+    expect(routineAt(state, rest)).toBeNull();
+    const next = adjustToday(state, rest, { mode: 'align', index: 0 });
+    expect(sequence(next)).toEqual([chest, back, shoulders, legs, null]);
+    expect(routineAt(next, '2026-12-25')).toBe(legs);
+    expect(cycleDayNumber(next.schedule, rest)).toBe(1);
+    expect(sequence(parseBackup(backupText(next))!)).toEqual(sequence(next));
+  });
+
+  it('临时加练只改今天，即使当天原本已请假', () => {
+    for (const state of [baseState(), markLeave(baseState(), rest, '')]) {
+      const next = adjustToday(state, rest, { mode: 'single', routineId: chest });
+      expect(sequence(next)).toEqual([chest, ...sequence(state).slice(1)]);
+    }
+  });
+
+  it('从背日开始，保留未来单日调整和请假顺延', () => {
+    const state = setDayChoice(markLeave(baseState(), '2026-12-27', ''), '2026-12-28', chest);
+    const next = adjustToday(state, rest, { mode: 'align', index: 1 });
+    expect(sequence(next)).toEqual([back, null, chest, legs, null]);
+  });
+
+  it('今天休息只顺延一次，取消后恢复', () => {
+    const date = '2026-12-22';
+    const next = adjustToday(baseState(), date, { mode: 'delay' });
+    expect(routineAt(next, date)).toBeNull();
+    expect(routineAt(next, '2026-12-23')).toBe(chest);
+    expect(adjustToday(next, date, { mode: 'delay' })).toBe(next);
+    expect(routineAt(cancelLeave(next, date), '2026-12-23')).toBe(back);
+  });
+
+  it('已记录胸部时可按胸日对齐，不允许清除记录或改到背日', () => {
+    const state = baseState();
+    state.sessions.push(makeSession(rest));
+    expect(adjustToday(state, rest, { mode: 'delay' })).toBe(state);
+    expect(adjustToday(state, rest, { mode: 'align', index: 1 })).toBe(state);
+    const next = adjustToday(state, rest, { mode: 'align', index: 0 });
+    expect(next.sessions).toEqual(state.sessions);
+    expect(routineAt(next, '2026-12-27')).toBe(back);
+  });
+});
 
 function makeSession(date: string, overrides: Partial<Session> = {}): Session {
   const ts = Date.parse(`${date}T12:00:00+08:00`);

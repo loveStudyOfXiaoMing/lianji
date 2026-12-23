@@ -1,7 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import illustrations from '../data/exerciseImages.json';
-import type { ExerciseGuide } from '../lib/exerciseGuides';
+import { getExerciseGuide, type ExerciseGuide } from '../lib/exerciseGuides';
+
+export function hasIllustration(id: string) {
+  return Object.hasOwn(illustrations, id);
+}
+
+function isDiagram(id: string) {
+  return hasIllustration(id) && illustrations[id as keyof typeof illustrations].startsWith('lianji-');
+}
 
 const variants: Record<string, string> = {
   '0383': '额头支撑变式',
@@ -9,21 +17,32 @@ const variants: Record<string, string> = {
   '0150': '宽握变式',
   '0274': '小腿垫高变式',
   '1372': '杠铃负重变式',
+  '0602': '俯视图',
 };
 
-export function ExerciseThumbnail({ id, fallback }: { id?: string; fallback: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!id || !Object.hasOwn(illustrations, id) || failed) return <>{fallback}</>;
+export function ExerciseThumbnail({ id, name, fallback }: { id?: string; name?: string; fallback: string }) {
+  const [resolved, setResolved] = useState<{name: string; id: string}>();
+  const [failed, setFailed] = useState<string>();
+  useEffect(() => {
+    if (id || !name) return;
+    let active = true;
+    getExerciseGuide(name).then(guide => {
+      if (active && guide) setResolved({name, id: guide.id});
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [id, name]);
+  const key = id ?? (resolved?.name === name ? resolved?.id : undefined);
+  if (!key || !hasIllustration(key) || failed === key) return <>{fallback}</>;
   return <img loading="lazy" width="48" height="48" alt=""
-    src={`./exercises/${id}-1.${id === '0233' ? 'svg' : 'webp'}`} onError={() => setFailed(true)} />;
+    src={`./exercises/${key}-1.${isDiagram(key) ? 'svg' : 'webp'}`} onError={() => setFailed(key)} />;
 }
 
 export function ExerciseImages({ guide, detail = false }: { guide: ExerciseGuide; detail?: boolean }) {
   const [frame, setFrame] = useState(1);
   const [failed, setFailed] = useState(false);
   const id = guide.id;
-  const original = id === '0233';
-  const available = Object.hasOwn(illustrations, id);
+  const original = isDiagram(id);
+  const available = hasIllustration(id);
   if (!available || failed) {
     if (detail) return null;
     return (
@@ -57,7 +76,7 @@ export function ExerciseImages({ guide, detail = false }: { guide: ExerciseGuide
         {variants[id] && <span>{variants[id]} · </span>}
         {!detail ? (
           <span aria-live="polite">示范图 {frame} / 2</span>
-        ) : original ? '练迹 · 绳索面拉示意图' : (
+        ) : original ? '练迹 · 动作示意图' : (
           <>
             <a href="https://github.com/everkinetic/data" target="_blank" rel="noreferrer">Everkinetic · Greg Priday</a>
             {' · '}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>

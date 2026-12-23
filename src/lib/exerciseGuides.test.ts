@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXERCISE_LIBRARY } from '../data/library';
+import { pickerEntries } from './pickerEntries';
 import {
   EXERCISE_GUIDE_ALIASES,
   EXERCISE_GUIDE_COUNT,
@@ -9,6 +10,25 @@ import {
 } from './exerciseGuides';
 
 describe('exercises-dataset 中文动作说明', () => {
+  it('坐姿推胸的常用叫法在动作库、添加动作和说明中指向同一个动作', async () => {
+    const catalog = await loadExerciseCatalog();
+    for (const name of ['器械坐姿推胸', '坐姿平推', '坐姿器械推胸', '杠杆推胸', '0577']) {
+      expect(pickerEntries(catalog, name).filter(row => row.id === '0577')).toHaveLength(1);
+      expect((await getExerciseGuide(name))?.id).toBe('0577');
+      expect((await searchExerciseCatalog(name)).items.some(row => row.id === '0577')).toBe(true);
+    }
+  });
+
+  it('动作选择器保留常用训练目标，完整展示目录并按 ID 去重', async () => {
+    const catalog = await loadExerciseCatalog();
+    const entries = pickerEntries(catalog, '');
+    expect(entries.map(row => row.id).sort()).toEqual(catalog.map(row => row.id).sort());
+    expect(entries.slice(0, EXERCISE_LIBRARY.length).map(row => row.exercise)).toEqual(EXERCISE_LIBRARY);
+    const filtered = pickerEntries(catalog, '哑铃');
+    expect(filtered.length).toBeGreaterThan(60);
+    expect(new Set(filtered.map(row => row.id)).size).toBe(filtered.length);
+  });
+
   it('加载 1,324 个动作，每个都有中文步骤和中文名称', async () => {
     const catalog = await loadExerciseCatalog();
     expect(EXERCISE_GUIDE_COUNT).toBe(1324);

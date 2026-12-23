@@ -64,4 +64,4 @@ licences as described above.
   transcoded from the original PNGs. These versions remain under CC BY-SA 4.0.
   For each ID in `src/data/exerciseImages.json`, the original file name is the
   mapped slug followed by `-1.png` or `-2.png`.
-- The two SVG diagrams for 0233 (rope face pull) are original to Lianji.
+- The SVG diagrams (slugs starting with `lianji-`) are original to Lianji. The PNG naming rule above applies only to Everkinetic entries.

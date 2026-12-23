@@ -149,7 +149,7 @@ export function ExerciseEditSheet({
           </div>
         </div>
         <div className="field">
-          <label htmlFor="exercise-reps">目标次数</label>
+          <label htmlFor="exercise-reps">目标次数或时长</label>
           <input
             id="exercise-reps"
             className="input"

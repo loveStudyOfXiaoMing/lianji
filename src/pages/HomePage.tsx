@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import {
   ArrowRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ClipboardList,
-  Dumbbell, History, Play, Scale, UserRound,
+  Dumbbell, History, Play, Scale, SlidersHorizontal, UserRound,
 } from 'lucide-react';
 import { ExerciseGuideSheet } from '../components/ExerciseGuideSheet';
 import { ExercisePicker } from '../components/ExercisePicker';
 import { WeightSheet } from '../components/WeightSheet';
 import { Sheet } from '../components/Sheet';
 import { ProfileSheet } from '../components/ProfileSheet';
+import { AdjustTodaySheet } from '../components/AdjustTodaySheet';
 import { addDays, dateWithWeekday, getMonthGrid, monthTitle, parseISO, startOfWeek, weekdayIndex, weekdayShort } from '../lib/date';
 import { doneSetCount, sessionVolumeLabel } from '../lib/session';
 import { hasTrainingOn, latestWeighIn, weekSummary } from '../lib/stats';
@@ -22,6 +23,7 @@ export function HomePage({ today, navigate }: { today: string; navigate: (path: 
   const [selected, setSelected] = useState(today);
   const [monthOpen, setMonthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [adjustOpen, setAdjustOpen] = useState(false);
   const isToday = selected === today;
   const future = selected > today;
   const { plan, routine, pending, sessions, complete, started, canStart, startWorkout } = useWorkoutEntry(selected, navigate);
@@ -57,6 +59,11 @@ export function HomePage({ today, navigate }: { today: string; navigate: (path: 
             {selected.slice(0, 4) !== today.slice(0, 4) && selected.slice(0, 4) + '年'}
             {Number(selected.slice(5, 7))}月 <ChevronDown size={16} />
           </button>
+          {isToday && state.routines.length > 0 && (
+            <button type="button" className="cover-adjust" aria-haspopup="dialog" onClick={() => setAdjustOpen(true)}>
+              <SlidersHorizontal size={15} />调整今天
+            </button>
+          )}
           <button type="button" className="cover-profile" aria-label="个人设置" aria-haspopup="dialog" onClick={() => setProfileOpen(true)}>
             {state.settings.name.trim().slice(0, 1) || <UserRound size={20} />}
           </button>
@@ -114,6 +121,7 @@ export function HomePage({ today, navigate }: { today: string; navigate: (path: 
       </div>
       {monthOpen && <HomeMonth today={today} selected={selected} onPick={setSelected} onClose={() => setMonthOpen(false)} />}
       <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
+      {adjustOpen && <AdjustTodaySheet today={today} onClose={() => setAdjustOpen(false)} />}
       <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} date={today} />
       <ExercisePicker open={libraryOpen} browse title="动作库" onClose={() => setLibraryOpen(false)}
         onPick={exercise => setGuide(exercise.name)} />

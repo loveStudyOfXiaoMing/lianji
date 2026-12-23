@@ -1,5 +1,5 @@
+import { ExerciseThumbnail } from './ExerciseImages';
 import { BookOpen, Check, Minus, Plus, Trash2 } from 'lucide-react';
-import { areaStyle } from '../constants';
 import type { ExerciseLog, SetLog } from '../types';
 
 interface ExerciseBlockProps {
@@ -25,14 +25,15 @@ export function ExerciseBlock({
   onRemoveExercise,
   onShowGuide,
 }: ExerciseBlockProps) {
-  const style = areaStyle(exercise.area);
   const done = exercise.sets.filter((set) => set.done).length;
   const complete = exercise.sets.length > 0 && done === exercise.sets.length;
 
   return (
     <article className={`exercise-block ${complete ? 'is-complete' : ''}`}>
       <header className="exercise-head">
-        <span className="exercise-index">{String(index + 1).padStart(2, '0')}</span>
+        <span className="exercise-index">
+          <ExerciseThumbnail name={exercise.name} fallback={String(index + 1).padStart(2, '0')} />
+        </span>
         <div className="exercise-title-wrap">
           <div className="exercise-title-row">
             <h3>
@@ -50,13 +51,10 @@ export function ExerciseBlock({
                 exercise.name
               )}
             </h3>
-            <span className="area-tag" style={{ background: style.soft, color: style.ink }}>
-              {style.label}
-            </span>
           </div>
           <p className="exercise-meta">
             {exercise.sets.length} 组
-            {exercise.targetReps ? ` · 目标 ${exercise.targetReps}${/\d/.test(exercise.targetReps) && !/秒|米/.test(exercise.targetReps) ? ' 次' : ''}` : ''}
+            {exercise.targetReps ? ` · 目标 ${exercise.targetReps}${/\d/.test(exercise.targetReps) && !/秒|分钟|米/.test(exercise.targetReps) ? ' 次' : ''}` : ''}
             <span className="exercise-done-count"> · 已完成 {done}/{exercise.sets.length}</span>
           </p>
         </div>
@@ -79,7 +77,7 @@ export function ExerciseBlock({
         <div className="set-head" aria-hidden="true">
           <span>组</span>
           <span>重量 <small>kg</small></span>
-          <span>次数</span>
+          <span>{exercise.targetReps?.includes('分钟') ? '分钟' : '次数'}</span>
           <span>{readOnly ? '已做' : '完成'}</span>
         </div>
         {exercise.sets.map((set, setIndex) => (
@@ -115,7 +113,7 @@ export function ExerciseBlock({
                   }
                 />
                 <label className="sr-only" htmlFor={`${set.id}-reps`}>
-                  {exercise.name} 第 {setIndex + 1} 组次数
+                  {exercise.name} 第 {setIndex + 1} 组{exercise.targetReps?.includes('分钟') ? '时长（分钟）' : '次数'}
                 </label>
                 <input
                   id={`${set.id}-reps`}

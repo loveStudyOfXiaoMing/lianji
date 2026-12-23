@@ -5,8 +5,50 @@ import type {
   WeighIn,
 } from '../types';
 import { uid } from './id';
-import { restartCycle } from './schedule';
+import { cycleDayNumber, restartCycle } from './schedule';
 import { hasDoneSets } from './session';
+import { addDays, isValidISO } from './date';
+
+export type TodayChange =
+  | { mode: 'single'; routineId: string }
+  | { mode: 'align'; index: number }
+  | { mode: 'delay' };
+
+/** 只清理被替换的当日空草稿。已经开练时只能用原动作模板对齐周期。 */
+export function adjustToday(state: AppState, date: string, change: TodayChange): AppState {
+  const { schedule } = state;
+  if (!isValidISO(date) || date < schedule.anchor || (!schedule.cycle.length && change.mode !== 'single')) return state;
+  const active = state.sessions.filter(s => s.date === date && (s.startedAt != null || hasDoneSets(s)));
+  if (change.mode === 'delay') {
+    return active.length || schedule.leaves[date] ? state : markLeave(state, date, '今天休息');
+  }
+  const routineId = change.mode === 'align' ? schedule.cycle[change.index]?.routineId : change.routineId;
+  if (!routineId || !state.routines.some(r => r.id === routineId)) return state;
+  if (active.length && (change.mode !== 'align' || !active.some(s => s.routineId === routineId))) return state;
+  const leaves = { ...schedule.leaves };
+  const dayChoices = { ...schedule.dayChoices };
+  const alignments = { ...schedule.alignments };
+  if (change.mode === 'align') {
+    alignments[date] = change.index;
+    delete dayChoices[date];
+  } else {
+    dayChoices[date] = routineId;
+    // 请假当天临时训练，仍保留明天原本顺延后的周期位置。
+    if (leaves[date]) {
+      const tomorrow = addDays(date, 1);
+      const nextLeaves = { ...leaves };
+      delete nextLeaves[tomorrow];
+      const position = cycleDayNumber({ ...schedule, leaves: nextLeaves }, tomorrow);
+      if (position) alignments[tomorrow] = position - 1;
+    }
+  }
+  delete leaves[date];
+  return {
+    ...state,
+    schedule: { ...schedule, dayChoices, leaves, alignments },
+    sessions: state.sessions.filter(s => s.date !== date || s.routineId === routineId || active.includes(s)),
+  };
+}
 
 export function withoutEmptyLocalDrafts(state: AppState, date: string): AppState {
   const sessions = state.sessions.filter(

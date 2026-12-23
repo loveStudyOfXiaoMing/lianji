@@ -15,7 +15,6 @@ export function hasRoutine(routines: Routine[], routineId: string | null | undef
  */
 export function planForDate(schedule: CycleSchedule, routines: Routine[], date: string): CyclePlan {
   if (!isValidISO(date) || !isValidISO(schedule.anchor) || date < schedule.anchor) return null;
-  if (!schedule.cycle.length) return { kind: 'rest' };
 
   if (Object.prototype.hasOwnProperty.call(schedule.dayChoices, date)) {
     const choice = schedule.dayChoices[date];
@@ -23,25 +22,10 @@ export function planForDate(schedule: CycleSchedule, routines: Routine[], date: 
     if (hasRoutine(routines, choice)) return { kind: 'routine', routineId: choice };
   }
 
-  let cursor = schedule.anchor;
-  let cycleIndex = 0;
-  // 正常使用下间隔不会很大；即使查看两年前的日期，这个循环也只是几千次轻量加法。
-  while (cursor <= date) {
-    if (schedule.leaves[cursor]) {
-      cursor = addDays(cursor, 1);
-      continue;
-    }
-    if (cursor === date) {
-      const item = schedule.cycle[cycleIndex % schedule.cycle.length];
-      if (item?.routineId && hasRoutine(routines, item.routineId)) {
-        return { kind: 'routine', routineId: item.routineId };
-      }
-      return { kind: 'rest' };
-    }
-    cycleIndex += 1;
-    cursor = addDays(cursor, 1);
-  }
-  return { kind: 'rest' };
+  if (!schedule.cycle.length) return null;
+  const position = cycleDayNumber(schedule, date);
+  const id = position && schedule.cycle[position - 1]?.routineId;
+  return id && hasRoutine(routines, id) ? { kind: 'routine', routineId: id } : { kind: 'rest' };
 }
 
 /** 在某个日期请假（不消耗周期）的那一天，原本是什么安排。 */
@@ -73,13 +57,17 @@ export function nextDayShift(
 
 export function cycleDayNumber(schedule: CycleSchedule, date: string): number | null {
   if (!isValidISO(date) || !isValidISO(schedule.anchor) || date < schedule.anchor || !schedule.cycle.length) return null;
-  let cursor = schedule.anchor;
-  let count = 0;
-  while (cursor < date) {
-    if (!schedule.leaves[cursor]) count += 1;
-    cursor = addDays(cursor, 1);
+  if (schedule.leaves[date]) return null;
+  let start = schedule.anchor;
+  let offset = 0;
+  for (const [day, index] of Object.entries(schedule.alignments ?? {})) {
+    if (day >= start && day <= date) {
+      start = day;
+      offset = index;
+    }
   }
-  return schedule.leaves[date] ? null : (count % schedule.cycle.length) + 1;
+  const skipped = Object.keys(schedule.leaves).filter(day => day >= start && day < date).length;
+  return ((offset + diffDays(start, date) - skipped) % schedule.cycle.length) + 1;
 }
 
 /**

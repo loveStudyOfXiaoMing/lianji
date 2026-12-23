@@ -51,6 +51,8 @@ export interface LeaveEntry {
 export interface CycleSchedule {
   anchor: string;
   cycle: CycleItem[];
+  /** 从指定日期重新对齐到周期中的某一天（从 0 开始）。 */
+  alignments?: Record<string, number>;
   leaves: Record<string, LeaveEntry>;
   /** 单日换课：routineId，或 null 表示临时休息（不顺延）。 */
   dayChoices: Record<string, string | null>;
@@ -115,6 +117,7 @@ export interface AppSettings {
   name: string;
   goalWeight: number | null;
   restSec: number;
+  restSound: boolean;
   deepseek: DeepSeekSettings;
 }
 

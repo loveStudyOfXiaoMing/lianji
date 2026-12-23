@@ -114,6 +114,7 @@ export function hydrateState(raw: unknown): AppState | null {
     name: stringOr(settings.name),
     goalWeight: numberOrNull(settings.goalWeight),
     restSec: Math.max(15, Math.min(600, Number(settings.restSec) || 90)),
+    restSound: settings.restSound !== false,
     deepseek: {
       apiKey: stringOr(deepseek.apiKey),
       model: stringOr(deepseek.model, 'deepseek-chat'),
@@ -123,8 +124,9 @@ export function hydrateState(raw: unknown): AppState | null {
   const routines = (root.routines as unknown[])
     .map(normalizeRoutine)
     .filter((routine): routine is Routine => routine !== null);
-  if (!routines.length) return null;
   const schedule = object(root.schedule);
+  if (!routines.length && ((root.routines as unknown[]).length || root.version !== 1 ||
+    !isValidISO(schedule.anchor) || !Array.isArray(schedule.cycle))) return null;
   const leavesRaw = object(schedule.leaves);
   const leaves = Object.fromEntries(
     Object.entries(leavesRaw)
@@ -149,6 +151,12 @@ export function hydrateState(raw: unknown): AppState | null {
         } satisfies CycleItem;
       })
     : base.schedule.cycle;
+  const alignments = Object.fromEntries(
+    Object.entries(object(schedule.alignments)).filter((entry): entry is [string, number] => {
+      const [day, index] = entry;
+      return isValidISO(day) && typeof index === 'number' && Number.isInteger(index) && index >= 0 && index < cycle.length;
+    }),
+  );
   const sessions = (root.sessions as unknown[])
     .map(normalizeSession)
     .filter((session): session is Session => session !== null);
@@ -187,6 +195,7 @@ export function hydrateState(raw: unknown): AppState | null {
     schedule: {
       anchor: isValidISO(schedule.anchor) ? schedule.anchor : base.schedule.anchor,
       cycle: cycle.length ? cycle : base.schedule.cycle,
+      ...(Object.keys(alignments).length ? { alignments } : {}),
       leaves,
       dayChoices,
     },

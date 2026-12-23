@@ -10,7 +10,6 @@ import { Sheet } from './Sheet';
 import { areaStyle } from '../constants';
 import { applyNewCycle } from '../lib/actions';
 import { uid } from '../lib/id';
-import { SEED_ROUTINE_IDS } from '../lib/seed';
 import { useFitness } from '../store';
 import type { CycleItem } from '../types';
 
@@ -88,15 +87,12 @@ export function CycleEditorSheet({ open, onClose, today }: CycleEditorSheetProps
   };
 
   const useRecommended = () => {
-    const existing = new Set(state.routines.map((routine) => routine.id));
-    const recommended = [
-      SEED_ROUTINE_IDS.chest,
-      SEED_ROUTINE_IDS.back,
-      SEED_ROUTINE_IDS.shoulders,
-      SEED_ROUTINE_IDS.legs,
-    ].filter((id) => existing.has(id));
+    const recommended = ['chest', 'back', 'shoulders', 'legs'].flatMap(area => {
+      const routine = state.routines.find(item => item.area === area);
+      return routine ? [routine.id] : [];
+    });
     if (!recommended.length) {
-      notify('推荐模板已被删除，请手动选择你现在的模板', 'warn');
+      notify('请先添加胸、背、肩或腿部模板', 'warn');
       return;
     }
     setItems([

@@ -28,16 +28,35 @@ async function inspect(browser, width) {
       }).map(el=>el.className+' '+el.innerText?.slice(0,12));
     });
     if(bad.length) issues.push({width,name,bad:bad.slice(0,4)});
-    await page.screenshot({path:'test-results/ui/'+width+'/'+name+'.png', animations:'disabled'});
+    await page.screenshot({path:'test-results/glass/'+width+'/'+name+'.png', animations:'disabled'});
   };
   const go = async path => {
     await page.goto(base+'#/'+path);
     await page.waitForSelector('h1');
   };
+  await page.addInitScript(state => {
+    if (localStorage.getItem('lianji.state.v1')) return;
+    state.schedule.anchor = new Date().toLocaleDateString('sv-SE');
+    localStorage.setItem('lianji.state.v1', JSON.stringify(state));
+  }, require('./sample-state.json'));
   await go('today');
   await snap('home');
+  const homeURL = page.url();
+  await click('.cover-week button:not([aria-current])');
+  assert.equal(page.url(),homeURL);
+  await hit('回到今天');
+  await click('.cover-head button');
+  await hit('下个月');
+  await click('.home-month-grid button:not(.outside)');
+  await hit('回到今天');
+  assert.equal(page.url(),homeURL);
   await hit('动作库');
+  await page.waitForSelector('.picker-more');
   await snap('library');
+  const rows = page.locator('.picker-item');
+  const initialCount = await rows.count();
+  await page.locator('.sheet-body').evaluate(el => el.scrollTop = el.scrollHeight);
+  await page.waitForFunction(n => document.querySelectorAll('.picker-item').length > n, initialCount);
   await page.fill('input[type=search]','卧推');
   await click('.picker-item');
   await page.waitForSelector('.guide-steps');
@@ -161,6 +180,9 @@ async function inspect(browser, width) {
   await click('.workout-done-btn');
   await go('trends');
   await snap('trends');
+  await click('.week-columns button');
+  assert.equal(await find('.week-columns button').getAttribute('aria-pressed'),'true');
+  await hit('回到本周');
   await click('.recent-training button');
   await snap('record');
   await hit('趋势');

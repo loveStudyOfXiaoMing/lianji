@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "settings": {
+    "name": "",
+    "goalWeight": null,
+    "restSec": 90,
+    "restSound": true,
+    "deepseek": {
+      "apiKey": "",
+      "model": "deepseek-chat",
+      "baseUrl": "https://api.deepseek.com"
+    }
+  },
+  "routines": [
+    {
+      "id": "seed-chest",
+      "name": "胸日 · 推力",
+      "area": "chest",
+      "note": "推起时沉肩、稳住肩胛；每组留 1–2 次余力。",
+      "updatedAt": 1797986507973,
+      "exercises": [
+        {
+          "id": "seed-chest-1",
+          "name": "杠铃卧推",
+          "area": "chest",
+          "targetSets": 4,
+          "targetReps": "8",
+          "targetWeight": 60,
+          "restSec": 150
+        },
+        {
+          "id": "seed-chest-2",
+          "name": "上斜哑铃卧推",
+          "area": "chest",
+          "targetSets": 4,
+          "targetReps": "10",
+          "targetWeight": 22.5,
+          "restSec": 90
+        },
+        {
+          "id": "seed-chest-3",
+          "name": "双杠臂屈伸",
+          "area": "chest",
+          "targetSets": 3,
+          "targetReps": "10",
+          "targetWeight": null,
+          "restSec": 90
+        },
+        {
+          "id": "seed-chest-4",
+          "name": "绳索夹胸",
+          "area": "chest",
+          "targetSets": 3,
+          "targetReps": "12",
+          "targetWeight": 15,
+          "restSec": 60
+        }
+      ]
+    },
+    {
+      "id": "seed-back",
+      "name": "背日 · 拉力",
+      "area": "back",
+      "note": "先想着把肩胛骨动起来，再用手臂拉。",
+      "updatedAt": 1797986507973,
+      "exercises": [
+        {
+          "id": "seed-back-1",
+          "name": "引体向上",
+          "area": "back",
+          "targetSets": 4,
+          "targetReps": "8",
+          "targetWeight": null,
+          "restSec": 120
+        },
+        {
+          "id": "seed-back-2",
+          "name": "杠铃划船",
+          "area": "back",
+          "targetSets": 4,
+          "targetReps": "8",
+          "targetWeight": 50,
+          "restSec": 120
+        },
+        {
+          "id": "seed-back-3",
+          "name": "高位下拉",
+          "area": "back",
+          "targetSets": 3,
+          "targetReps": "10",
+          "targetWeight": 50,
+          "restSec": 90
+        },
+        {
+          "id": "seed-back-4",
+          "name": "坐姿划船",
+          "area": "back",
+          "targetSets": 3,
+          "targetReps": "12",
+          "targetWeight": 40,
+          "restSec": 90
+        }
+      ]
+    },
+    {
+      "id": "seed-shoulders",
+      "name": "肩日 · 立体",
+      "area": "shoulders",
+      "note": "侧平举别耸肩；小重量也可以很有效。",
+      "updatedAt": 1797986507973,
+      "exercises": [
+        {
+          "id": "seed-shoulders-1",
+          "name": "坐姿哑铃肩推",
+          "area": "shoulders",
+          "targetSets": 4,
+          "targetReps": "8",
+          "targetWeight": 17.5,
+          "restSec": 120
+        },
+        {
+          "id": "seed-shoulders-2",
+          "name": "哑铃侧平举",
+          "area": "shoulders",
+          "targetSets": 4,
+          "targetReps": "12",
+          "targetWeight": 7.5,
+          "restSec": 75
+        },
+        {
+          "id": "seed-shoulders-3",
+          "name": "俯身反向飞鸟",
+          "area": "shoulders",
+          "targetSets": 3,
+          "targetReps": "15",
+          "targetWeight": 7.5,
+          "restSec": 60
+        },
+        {
+          "id": "seed-shoulders-4",
+          "name": "绳索面拉",
+          "area": "shoulders",
+          "targetSets": 3,
+          "targetReps": "15",
+          "targetWeight": 15,
+          "restSec": 60
+        }
+      ]
+    },
+    {
+      "id": "seed-legs",
+      "name": "腿日 · 根基",
+      "area": "legs",
+      "note": "下蹲时膝盖跟着脚尖方向，起身先稳住核心。",
+      "updatedAt": 1797986507973,
+      "exercises": [
+        {
+          "id": "seed-legs-1",
+          "name": "杠铃深蹲",
+          "area": "legs",
+          "targetSets": 4,
+          "targetReps": "8",
+          "targetWeight": 70,
+          "restSec": 180
+        },
+        {
+          "id": "seed-legs-2",
+          "name": "罗马尼亚硬拉",
+          "area": "legs",
+          "targetSets": 4,
+          "targetReps": "8",
+          "targetWeight": 60,
+          "restSec": 120
+        },
+        {
+          "id": "seed-legs-3",
+          "name": "腿举",
+          "area": "legs",
+          "targetSets": 3,
+          "targetReps": "10",
+          "targetWeight": 120,
+          "restSec": 120
+        },
+        {
+          "id": "seed-legs-4",
+          "name": "坐姿腿弯举",
+          "area": "legs",
+          "targetSets": 3,
+          "targetReps": "12",
+          "targetWeight": 40,
+          "restSec": 90
+        },
+        {
+          "id": "seed-legs-5",
+          "name": "站姿提踵",
+          "area": "legs",
+          "targetSets": 3,
+          "targetReps": "15",
+          "targetWeight": 40,
+          "restSec": 60
+        }
+      ]
+    }
+  ],
+  "schedule": {
+    "anchor": "2026-12-23",
+    "cycle": [
+      {
+        "id": "cycle-chest",
+        "routineId": "seed-chest"
+      },
+      {
+        "id": "cycle-back",
+        "routineId": "seed-back"
+      },
+      {
+        "id": "cycle-shoulders",
+        "routineId": "seed-shoulders"
+      },
+      {
+        "id": "cycle-legs",
+        "routineId": "seed-legs"
+      },
+      {
+        "id": "cycle-rest",
+        "routineId": null
+      }
+    ],
+    "leaves": {},
+    "dayChoices": {}
+  },
+  "sessions": [],
+  "weighIns": [],
+  "aiReports": []
+}

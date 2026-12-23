@@ -12,7 +12,7 @@ export function TopBar({ route, navigate, avatarText }: TopBarProps) {
   const active = activeNavKey(route);
   return (
     <header className="topbar">
-      <Brand onClick={() => navigate('/today')} />
+      {route.name === 'today' ? <Brand onClick={() => navigate('/today')} /> : <span />}
       <nav className="desktop-nav" aria-label="桌面端主导航">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;

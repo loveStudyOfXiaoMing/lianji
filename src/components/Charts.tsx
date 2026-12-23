@@ -85,8 +85,8 @@ export function WeightChart({
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`体重趋势，从 ${points[0].weight} 千克到 ${points[points.length - 1].weight} 千克`}>
         <defs>
           <linearGradient id={`area-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#151B16" stopOpacity=".13" />
-            <stop offset="100%" stopColor="#151B16" stopOpacity="0" />
+            <stop offset="0%" stopColor="#142c46" stopOpacity=".13" />
+            <stop offset="100%" stopColor="#142c46" stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((tick) => (
@@ -103,11 +103,11 @@ export function WeightChart({
         )}
         <path d={areaLine} fill={`url(#area-${gradientId})`} />
         <path d={avgLine} fill="none" stroke="#4078D6" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="1 0" opacity=".85" />
-        <path d={line} fill="none" stroke="#151B16" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={line} fill="none" stroke="#142c46" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         {coords.map(([x, y], index) => (
           <g key={points[index].date}>
-            {index === coords.length - 1 && <circle cx={x} cy={y} r="7" fill="#151B16" fillOpacity=".08" />}
-            <circle cx={x} cy={y} r={index === coords.length - 1 ? 4 : 2.8} fill={index === coords.length - 1 ? '#D7F36A' : '#FFFEFA'} stroke="#151B16" strokeWidth="2" />
+            {index === coords.length - 1 && <circle cx={x} cy={y} r="7" fill="#142c46" fillOpacity=".08" />}
+            <circle cx={x} cy={y} r={index === coords.length - 1 ? 4 : 2.8} fill={index === coords.length - 1 ? '#a4d4ff' : '#FFFEFA'} stroke="#142c46" strokeWidth="2" />
           </g>
         ))}
         {xTickPoints.map((point) => (

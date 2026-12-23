@@ -75,7 +75,6 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
 
   const editingExercise = draft.exercises.find((exercise) => exercise.id === editingExerciseId) ?? null;
   const dirty = JSON.stringify(draft) !== initialJson.current;
-  const style = areaStyle(draft.area);
   const totalSets = draft.exercises.reduce((sum, exercise) => sum + exercise.targetSets, 0);
   const cycleUses = state.schedule.cycle.filter((item) => item.routineId === draft.id).length;
 
@@ -233,27 +232,12 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
         </button>
       </div>
 
-      <section className="routine-preview">
-        <div className="routine-preview-mark" style={{ background: style.color }}>
-          {style.short}
-        </div>
-        <div className="routine-preview-copy">
-          <h2>{draft.name.trim() || '未命名模板'}</h2>
-          <p>
-            {draft.exercises.length} 个动作 · {totalSets} 组
-            {dirty && <span className="unsaved-dot"> · 未保存</span>}
-          </p>
-        </div>
-
-      </section>
-
+      <div className="editor-meta">
+        <span>{draft.exercises.length} 个动作 · {totalSets} 组</span>
+        <span role="status">{dirty ? '尚未保存' : ''}</span>
+      </div>
       <div className="editor-grid">
-        <section className="card editor-card">
-          <div className="section-heading">
-            <div>
-              <h2>基本信息</h2>
-            </div>
-          </div>
+        <section className="editor-card">
           <div className="form-stack">
             <div className="field">
               <label htmlFor="routine-name">模板名称</label>
@@ -307,7 +291,7 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
           </div>
         </section>
 
-        <section className="card editor-card editor-exercises-card">
+        <section className="editor-card editor-exercises-card">
           <div className="section-heading">
             <div>
               <h2>动作与目标</h2>
@@ -339,7 +323,6 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
           ) : (
             <div className="editor-exercise-list">
               {draft.exercises.map((exercise, index) => {
-                const exStyle = areaStyle(exercise.area);
                 return (
                   <div className="editor-exercise" key={exercise.id}>
                     <span className="editor-order">{String(index + 1).padStart(2, '0')}</span>
@@ -349,12 +332,11 @@ export function RoutineEditorPage({ routineId, navigate }: RoutineEditorPageProp
                       onClick={() => setEditingExerciseId(exercise.id)}
                     >
                       <span className="editor-exercise-title">
-                        <i style={{ background: exStyle.color }} />
                         {exercise.name}
                       </span>
                       <small>
                         {exercise.targetSets} 组 × {exercise.targetReps}
-                        {exercise.targetWeight != null ? ` · ${exercise.targetWeight} kg` : ' · 自重 / 未设重量'}
+                        {exercise.targetWeight != null ? ` · ${exercise.targetWeight} kg` : exercise.targetReps.includes('分钟') ? '' : ' · 未设重量'}
                       </small>
                     </button>
                     <div className="editor-exercise-actions">

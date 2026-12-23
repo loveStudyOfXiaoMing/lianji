@@ -31,6 +31,23 @@ export const EXERCISE_GUIDE_COUNT = 1324;
  */
 export const EXERCISE_GUIDE_ALIASES: Record<string, string> = {
   杠铃卧推: '0025',
+  平板卧推: '0025',
+  杠铃上斜推胸: '0047',
+  器械坐姿推胸: '0577',
+  坐姿器械推胸: '0577',
+  坐姿平推: '0577',
+  坐姿胸推: '0577',
+  器械推胸: '0577',
+  推胸机: '0577',
+  器械侧平举: '0584',
+  龙门架绳索三头: '0200',
+  绳索三头下压: '0200',
+  杠铃站姿实力推: '1457',
+  坐姿反向飞鸟: '0602',
+  器械俯卧腿弯举: '0586',
+  坐姿内收: '0598',
+  坐姿外展: '0597',
+  跑步机爬坡: '3666',
   上斜杠铃卧推: '0047',
   哑铃卧推: '0289',
   上斜哑铃卧推: '0314',
@@ -76,6 +93,11 @@ export const EXERCISE_GUIDE_ALIASES: Record<string, string> = {
   死虫式: '0276',
   健腹轮: '0857',
 };
+
+const aliasesById = new Map<string, string[]>();
+for (const [name, id] of Object.entries(EXERCISE_GUIDE_ALIASES)) {
+  aliasesById.set(id, [...(aliasesById.get(id) ?? []), name]);
+}
 
 const EQUIPMENT_LABELS: Record<string, string> = {
   assisted: '辅助器械',
@@ -200,7 +222,7 @@ let catalogById: Map<string, ExerciseGuide> | null = null;
 let catalogByName: Map<string, string> | null = null;
 let catalogByEnglish: Map<string, string> | null = null;
 
-/** 懒加载约 700 KB 的动作目录（gzip 后约 110 KB），首次搜索或打开「怎么练」时才下载。 */
+/** 首次打开动作库或「怎么练」时懒加载完整目录。 */
 export function loadExerciseCatalog(): Promise<ExerciseGuide[]> {
   if (!catalogPromise) {
     catalogPromise = import('../data/exerciseCatalog.json').then((module) => {
@@ -218,6 +240,9 @@ export function loadExerciseCatalog(): Promise<ExerciseGuide[]> {
         if (catalogById?.has(id)) catalogByName.set(name, id);
       }
       return list.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
+    }).catch(error => {
+      catalogPromise = null;
+      throw error;
     });
   }
   return catalogPromise;
@@ -244,6 +269,13 @@ export interface CatalogSearchResult {
   total: number;
 }
 
+export function matchesGuide(guide: ExerciseGuide, query: string): boolean {
+  return !query || guide.id === query || !!aliasesById.get(guide.id)?.some(name => name.includes(query)) || [
+    guide.name, guide.englishName, guide.equipment,
+    AREA_LABELS[guide.area], guide.target, ...guide.secondary,
+  ].join(' ').toLowerCase().includes(query.toLowerCase());
+}
+
 /**
  * 在完整动作目录里搜索（中文名 / 英文名 / 器械 / 部位 / 肌肉）。
  * 搜索框为空时不返回整张表；调用方先展示精选的常用动作。
@@ -256,19 +288,6 @@ export async function searchExerciseCatalog(
   const q = query.trim().toLowerCase();
   if (!q) return { items: [], total: 0 };
   const catalog = await loadExerciseCatalog();
-  const hits = catalog.filter((guide) => {
-    if (excludeGuideIds.has(guide.id)) return false;
-    const text = [
-      guide.name,
-      guide.englishName,
-      guide.equipment,
-      AREA_LABELS[guide.area],
-      guide.target,
-      ...guide.secondary,
-    ]
-      .join(' ')
-      .toLowerCase();
-    return text.includes(q);
-  });
+  const hits = catalog.filter(guide => !excludeGuideIds.has(guide.id) && matchesGuide(guide, q));
   return { items: hits.slice(0, Math.max(1, limit)), total: hits.length };
 }

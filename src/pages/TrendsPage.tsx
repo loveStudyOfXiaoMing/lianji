@@ -6,20 +6,18 @@ import {
 } from 'react';
 import {
   ArrowRight,
-  BrainCircuit,
   Check,
   CircleAlert,
   Copy,
   KeyRound,
   LoaderCircle,
   Plus,
-  Scale,
   Sparkles,
   Trash2,
 } from 'lucide-react';
 import { DEEPSEEK_MODELS } from '../constants';
 import { addAiReport, deleteAiReport } from '../lib/actions';
-import { dateWithWeekday, shortDate, timeAgo, todayISO } from '../lib/date';
+import { addDays, dateWithWeekday, shortDate, timeAgo, todayISO } from '../lib/date';
 import { requestTrainingReview } from '../lib/deepseek';
 import {
   latestWeighIn,
@@ -51,8 +49,12 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
   const [configOpen, setConfigOpen] = useState(false);
   const weeks = weeklyBuckets(state.sessions, today, 6);
   const maxSets = Math.max(1, ...weeks.map(week => week.sets));
-  const currentWeek = weeks[weeks.length - 1];
-  const recent = state.sessions.filter(hasDoneSets)
+  const [weekIndex, setWeekIndex] = useState(weeks.length - 1);
+  const currentWeek = weeks[weekIndex];
+  const chartMax = Math.max(4, Math.ceil(maxSets / 4) * 4);
+  const showingThisWeek = weekIndex === weeks.length - 1;
+  const recent = state.sessions.filter(session => hasDoneSets(session) && (showingThisWeek ||
+    (session.date >= currentWeek.weekStart && session.date < addDays(currentWeek.weekStart, 7))))
     .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt).slice(0, 5);
   const [weightRange, setWeightRange] = useState<30 | 90 | 0>(90);
   const [weightOpen, setWeightOpen] = useState(false);
@@ -145,10 +147,7 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
 
   return (
     <div className="page trends-page">
-      <header className="page-intro">
-        <h1>趋势</h1>
-      </header>
-
+      <h1 className="sr-only">趋势</h1>
       <div className="segmented trend-switch" role="group" aria-label="趋势类型">
         {(['训练', '体重', '复盘'] as const).map(name => (
           <button type="button" key={name} aria-pressed={tab === name}
@@ -159,30 +158,43 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
       </div>
       {tab === '训练' && (
         <div className="training-trends">
-          <section className="card plan-section week-graph">
-            <h2>本周完成</h2>
-            <div className="week-score">{currentWeek.sets}<small>组</small></div>
-            <p>本周训练 {currentWeek.trainedDays} 天 · 总容量 {sessionVolumeLabel(currentWeek.volume)}</p>
-            <ol className="training-bars" aria-label="近六周完成组数">
-              {weeks.map(week => (
-                <li key={week.weekStart}>
-                  <strong>{week.sets || '–'}</strong>
-                  <i style={{ height: week.sets ? 4 + 104 * week.sets / maxSets : 3 }} />
-                  <span>{week === currentWeek ? '本周' : week.label}</span>
-                </li>
-              ))}
-            </ol>
+          <section className="week-graph">
+            <div className="week-value" aria-live="polite">
+              <h2>{showingThisWeek ? '本周完成' : '当周完成'} <span>{shortDate(currentWeek.weekStart)} – {shortDate(addDays(currentWeek.weekStart, 6))}</span></h2>
+              <div className="week-score">{currentWeek.sets}<small>组</small></div>
+              <p>训练 {currentWeek.trainedDays} 天　总容量 {sessionVolumeLabel(currentWeek.volume)}</p>
+            </div>
+            <div className="week-plot">
+              <div className="plot-lines" aria-hidden="true">
+                {[4,3,2,1,0].map(i => <span key={i}>{i * chartMax / 4}</span>)}
+              </div>
+              <ol className="week-columns" aria-label="近六周完成组数">
+                {weeks.map((week, i) => (
+                  <li key={week.weekStart}>
+                    <button type="button" onClick={() => setWeekIndex(i)} aria-pressed={weekIndex === i}
+                      aria-label={`${shortDate(week.weekStart)}起，完成 ${week.sets} 组`}>
+                      <i style={{ height: `${100 * week.sets / chartMax}%` }} />
+                      <span>{i === weeks.length - 1 ? '本周' : week.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </section>
-          <section className="card plan-section recent-training">
-            <h2>最近训练</h2>
+          <section className="recent-training">
+            <h2>{showingThisWeek ? '最近训练' : '当周训练'}</h2>
             {recent.length === 0 ? (
               <div className="recent-empty">
-                <p>完成第一组后，就能在这里回看重量和次数。</p>
-                <button type="button" className="text-btn" onClick={() => navigate('/today')}>回到今天 <ArrowRight size={15} /></button>
+                <p>{showingThisWeek ? '完成第一组后，就能在这里回看重量和次数。' : '这周没有训练记录。'}</p>
+                {showingThisWeek ? (
+                  <button type="button" className="text-btn" onClick={() => navigate('/today')}>回到今天 <ArrowRight size={15} /></button>
+                ) : (
+                  <button type="button" className="text-btn" onClick={() => setWeekIndex(weeks.length - 1)}>回到本周</button>
+                )}
               </div>
             ) : recent.map(session => (
               <button key={session.id} type="button" onClick={() => navigate(`/trends/day/${session.date}`)}>
-                <span>{session.name}<small>{dateWithWeekday(session.date)}</small></span>
+                <span><small>{dateWithWeekday(session.date)}</small>{session.name}</span>
                 <span>{doneSetCount(session)} 组</span><ArrowRight size={16} />
               </button>
             ))}
@@ -190,11 +202,9 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
         </div>
       )}
 
-      {tab === '体重' && <section className="card weight-panel">
+      {tab === '体重' && <section className="weight-panel">
         <div className="section-heading weight-head">
-          <div>
-            <h2>体重趋势</h2>
-          </div>
+          <h2 className="sr-only">体重趋势</h2>
           <div className="weight-head-actions">
             <div className="segmented" role="group" aria-label="体重时间范围">
               <button type="button" className={weightRange === 30 ? 'is-active' : ''} onClick={() => setWeightRange(30)}>30 天</button>
@@ -259,7 +269,7 @@ export function TrendsPage({ today, navigate }: TrendsPageProps) {
       {tab === '复盘' && <section className="ai-coach-card" id="ai-review">
 
         <div className="ai-coach-head">
-          <span className="ai-coach-icon"><BrainCircuit size={25} /></span>
+
           <div>
             <p className="eyebrow">DeepSeek</p>
             <h2>训练复盘</h2>

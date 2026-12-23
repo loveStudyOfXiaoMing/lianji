@@ -18,7 +18,8 @@ import {
   dateWithWeekday,
   formatClock,
 } from '../lib/date';
-import { playRestChime, tapHaptic, unlockAudio } from '../lib/feedback';
+import { tapHaptic, unlockAudio } from '../lib/feedback';
+import { RestAlert } from '../components/RestAlert';
 import { uid } from '../lib/id';
 import { setDayChoice } from '../lib/actions';
 import {
@@ -119,18 +120,20 @@ export function DayPage({ source, date, today, navigate }: DayPageProps) {
 
   useEffect(() => {
     if (!restTimer) return;
-    const handle = window.setInterval(() => {
+    const tick = () => {
       const now = Date.now();
       setRestTick(now);
-      if (now >= restTimer.deadline) {
-        playRestChime();
-        tapHaptic(120);
-        notify('休息结束，准备下一组', 'success');
-        setRestTimer(null);
-      }
-    }, 250);
-    return () => window.clearInterval(handle);
-  }, [restTimer, notify]);
+      if (now >= restTimer.deadline) window.clearInterval(handle);
+    };
+    const handle = window.setInterval(tick, 250);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+    return () => {
+      window.clearInterval(handle);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('focus', tick);
+    };
+  }, [restTimer]);
 
   useEffect(() => {
     if (celebrateKey === 0) return;
@@ -140,7 +143,7 @@ export function DayPage({ source, date, today, navigate }: DayPageProps) {
 
   const startRest = (seconds: number, label = '组间休息') => {
     const safe = Math.max(15, Math.min(900, Math.round(seconds || state.settings.restSec || 90)));
-    unlockAudio();
+    if (state.settings.restSound) unlockAudio();
     const now = Date.now();
     setRestTick(now);
     setRestTimer({ deadline: now + safe * 1000, duration: safe, label });
@@ -410,7 +413,7 @@ export function DayPage({ source, date, today, navigate }: DayPageProps) {
           {source === 'trends' ? '趋势' : calendar ? '日历' : '今天'}
         </button>
         <div>
-          <p className="eyebrow">{isToday ? '今日记录' : isFuture ? '即将到来' : '历史记录'}</p>
+
           <h1>{dateWithWeekday(date)}</h1>
         </div>
         <span className="day-topline-spacer" />
@@ -418,7 +421,7 @@ export function DayPage({ source, date, today, navigate }: DayPageProps) {
 
       <main className="day-main" id="session-list">
         {showSessionHeading && (
-          <section className="card record-summary">
+          <section className="record-summary">
             <div>
               <h2>{sessions[0]?.name ?? planRoutine?.name}</h2>
               <p>{isFuture ? `共 ${plannedSets} 组` : `已完成 ${localDoneSets} / ${plannedSets} 组`}</p>
@@ -531,7 +534,7 @@ export function DayPage({ source, date, today, navigate }: DayPageProps) {
                       </div>
                       <div className="preview-target">
                         <strong>{exercise.targetSets}<small> 组</small></strong>
-                        <span>× {exercise.targetReps}{/\d/.test(exercise.targetReps) && !/秒|米/.test(exercise.targetReps) ? ' 次' : ''}</span>
+                        <span>× {exercise.targetReps}{/\d/.test(exercise.targetReps) && !/秒|分钟|米/.test(exercise.targetReps) ? ' 次' : ''}</span>
                         {exercise.targetWeight != null && <em>{exercise.targetWeight} kg</em>}
                       </div>
                     </div>
@@ -601,7 +604,15 @@ export function DayPage({ source, date, today, navigate }: DayPageProps) {
 
       </main>
 
-      {restTimer && (
+      {restTimer && restRemaining === 0 && (
+        <RestAlert
+          blocked={weightOpen || leaveOpen || routinePickerOpen || pickerSessionId !== null || !!removeTarget || guideName !== null}
+          message="准备好后，继续下一组。"
+          onDismiss={() => setRestTimer(null)}
+          onExtend={() => startRest(30)}
+        />
+      )}
+      {restTimer && restRemaining > 0 && (
         <div className="rest-timer" role="timer" aria-live="off">
           <div className="rest-timer-top">
             <span className="rest-timer-icon"><Timer size={18} /></span>

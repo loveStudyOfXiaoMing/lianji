@@ -2,15 +2,12 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   CalendarOff,
-  Check,
   ChevronLeft,
   ChevronRight,
-  CircleCheckBig,
-  Dumbbell,
   MoonStar,
   RotateCcw,
 } from 'lucide-react';
-import { areaStyle, WEEKDAYS_SHORT } from '../constants';
+import { WEEKDAYS_SHORT } from '../constants';
 import { clearDayChoice, setDayChoice } from '../lib/actions';
 import {
   dateWithWeekday,
@@ -64,7 +61,7 @@ export function CalendarPage({ today, initialDate = today, navigate }: CalendarP
   const selectedChoice = Object.prototype.hasOwnProperty.call(state.schedule.dayChoices, selectedDate);
   const selectedDayTotalSets = selectedDoneSessions.reduce((sum, session) => sum + doneSetCount(session), 0);
   const selectedDayVolume = selectedDoneSessions.reduce((sum, session) => sum + sessionVolume(session), 0);
-  const selectedStyle = areaStyle(selectedDoneSessions[0]?.area ?? selectedRoutine?.area ?? 'other');
+
   const selectedCycleDay = cycleDayNumber(state.schedule, selectedDate);
   const isFuture = selectedDate > today;
   const isToday = selectedDate === today;
@@ -120,13 +117,7 @@ export function CalendarPage({ today, initialDate = today, navigate }: CalendarP
 
   return (
     <div className="page calendar-page">
-      <header className="page-intro">
-        <h1>训练日历</h1>
-        <button className="header-link" type="button" onClick={() => navigate('/trends')}>
-          {cursor.monthIndex + 1} 月已练 {month.trainingDays} 天 <ChevronRight size={16} />
-        </button>
-      </header>
-
+      <h1 className="sr-only">训练日历</h1>
       <div className="calendar-layout">
         <section className="card calendar-card">
           <div className="calendar-toolbar">
@@ -149,7 +140,7 @@ export function CalendarPage({ today, initialDate = today, navigate }: CalendarP
                 dayPlan?.kind === 'routine'
                   ? state.routines.find((routine) => routine.id === dayPlan.routineId)
                   : undefined;
-              const dayStyle = areaStyle(dayRoutine?.area ?? 'other');
+
               const dayTrained = hasTrainingOn(state.sessions, day);
               const dayLeave = !!state.schedule.leaves[day];
               const isOutside = !day.startsWith(monthKey);
@@ -175,73 +166,41 @@ export function CalendarPage({ today, initialDate = today, navigate }: CalendarP
                   aria-pressed={isSelected}
                 >
                   <span className="calendar-daynum">{Number(day.slice(8, 10))}</span>
-                  <span
-                    className={`calendar-tag ${dayTrained ? 'is-trained' : ''} ${dayLeave ? 'is-leave' : ''} ${dayPlan?.kind === 'rest' ? 'is-rest' : ''}`}
-                    style={
-                      !dayTrained && !dayLeave && dayRoutine
-                        ? { background: dayStyle.soft, color: dayStyle.ink }
-                        : undefined
-                    }
-                  >
-                    {dayTrained ? <Check size={14} strokeWidth={3} /> : dayLeave ? '假' : dayRoutine ? dayStyle.short : dayPlan ? '休' : ''}
-                  </span>
-                  {isActualToday && <i className="calendar-today-ring" aria-hidden="true" />}
+                  <i aria-hidden="true" className={`day-dot ${dayTrained ? 'logged' : dayLeave ? 'leave' : dayRoutine ? 'planned' : ''}`} />
                 </button>
               );
             })}
           </div>
           <div className="calendar-legend">
-            <span><i className="legend-dot legend-done" />有记录</span>
-            <span><i className="legend-dot legend-leave" />请假</span>
-            <span><i className="legend-dot legend-rest" />休息</span>
-            <span className="calendar-legend-note">{month.sets} 组完成</span>
+            <span><i className="day-dot logged" />已练</span>
+            <span><i className="day-dot planned" />计划</span>
+            <span><i className="day-dot leave" />请假</span>
+            <button className="month-stats-link" type="button" onClick={() => navigate('/trends')}>
+              {month.trainingDays} 天 · {month.sets} 组 <ChevronRight size={14} />
+            </button>
           </div>
         </section>
 
         <aside className="calendar-side">
           <section className="card day-detail-card" aria-live="polite">
             <div className="detail-date-row">
-              <div>
-                <h2>{isToday ? '今天 · ' : ''}{dateWithWeekday(selectedDate)}</h2>
-                <p className="detail-sub">
-                  {selectedLeave
-                    ? '请假 · 后续顺延'
-                    : selectedTrained
-                      ? complete ? '已完成训练' : '部分完成'
-                      : selectedRoutine
-                        ? selectedChoice ? '单日调整' : `计划训练 · 本轮第 ${selectedCycleDay ?? '—'} 天`
-                        : selectedPlan
-                          ? '休息日'
-                          : '暂无安排'}
-                </p>
-              </div>
-              {selectedTrained ? (
-                <span className="detail-state done"><CircleCheckBig size={17} />{complete ? '已完成' : '进行中'}</span>
-              ) : selectedLeave ? (
-                <span className="detail-state leave"><CalendarOff size={16} />请假</span>
-              ) : started ? (
-                <span className="detail-state plan"><Dumbbell size={16} />进行中</span>
-              ) : selectedRoutine ? (
-                <span className="detail-state plan"><Dumbbell size={16} />训练日</span>
-              ) : selectedPlan ? (
-                <span className="detail-state rest"><MoonStar size={16} />休息日</span>
-              ) : null}
+              <h2>{isToday ? '今天' : dateWithWeekday(selectedDate)}</h2>
+              <span>{started ? '进行中' : complete ? '已完成' : selectedLeave ? '请假顺延' :
+                selectedChoice ? '单日调整' : selectedCycleDay ? `周期第 ${selectedCycleDay} 天` : '暂无安排'}</span>
             </div>
 
             {selectedTrained ? (
               <>
-                <div className="detail-session-summary" style={{ background: selectedStyle.soft }}>
-                  <span className="detail-session-mark" style={{ background: selectedStyle.color }}>
-                    {selectedStyle.short}
-                  </span>
-                  <div>
-                    <strong>{selectedDoneSessions[0]?.name || selectedRoutine?.name || '训练记录'}</strong>
-                    <p>
-                      {selectedDoneSessions.length > 1 ? `${selectedDoneSessions.length} 场训练 · ` : ''}
-                      {selectedDayTotalSets} 组完成 · 容量 {sessionVolumeLabel(selectedDayVolume)}
-                    </p>
-                  </div>
-                </div>
+                <div className="detail-session-summary">{selectedDayTotalSets} 组 · 总容量 {sessionVolumeLabel(selectedDayVolume)}</div>
+                <ol className="day-events">
+                  {selectedDoneSessions.map(session => (
+                    <li key={session.id}>
+                      <time>{session.startedAt ? new Date(session.startedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '补录'}</time>
+                      <strong>{session.name}</strong>
+                      <span>{doneSetCount(session)} 组</span>
+                    </li>
+                  ))}
+                </ol>
                 <div className="detail-actions">
                   {canStart && !isFuture && (
                     <button type="button" className="btn btn-primary" onClick={startWorkout}>继续训练</button>
@@ -274,15 +233,12 @@ export function CalendarPage({ today, initialDate = today, navigate }: CalendarP
               </>
             ) : selectedRoutine ? (
               <>
-                <div className="detail-routine" style={{ background: selectedStyle.soft }}>
-                  <span className="detail-session-mark" style={{ background: selectedStyle.color }}>
-                    {selectedStyle.short}
-                  </span>
+                <div className="detail-routine">
                   <div>
                     <h3>{selectedRoutine.name}</h3>
                     <p>{selectedRoutine.exercises.length} 个动作 · {selectedRoutine.exercises.reduce((sum, exercise) => sum + exercise.targetSets, 0)} 组</p>
                   </div>
-                  {selectedChoice && <span className="choice-tag">已调整</span>}
+
                 </div>
                 <div className="detail-actions detail-actions-wrap">
                   {showLeaveAction && (
@@ -302,18 +258,15 @@ export function CalendarPage({ today, initialDate = today, navigate }: CalendarP
                   </button>
                 </div>
                 {selectedRoutine.exercises.length > 0 ? (
-                  <div className="detail-exercise-list">
-                    {selectedRoutine.exercises.slice(0, 5).map((exercise) => (
-                      <div className="detail-exercise-row" key={exercise.id}>
-                        <i style={{ background: areaStyle(exercise.area).color }} />
-                        <span>{exercise.name}</span>
-                        <strong>{exercise.targetSets} × {exercise.targetReps}</strong>
-                      </div>
+                  <ol className="day-events">
+                    {selectedRoutine.exercises.map((exercise, index) => (
+                      <li key={exercise.id}>
+                        <span>{String(index + 1).padStart(2, '0')}</span>
+                        <strong>{exercise.name}</strong>
+                        <span>{exercise.targetSets} × {exercise.targetReps}</span>
+                      </li>
                     ))}
-                    {selectedRoutine.exercises.length > 5 && (
-                      <p className="detail-more">还有 {selectedRoutine.exercises.length - 5} 个动作</p>
-                    )}
-                  </div>
+                  </ol>
                 ) : (
                   <p className="detail-empty-copy">这个模板里还没有动作。</p>
                 )}

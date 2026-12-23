@@ -13,6 +13,7 @@ interface SheetProps {
   title: ReactNode;
   eyebrow?: string;
   children: ReactNode;
+  toolbar?: ReactNode;
   footer?: ReactNode;
   size?: 'auto' | 'normal' | 'tall';
   dismissible?: boolean;
@@ -27,6 +28,7 @@ export function Sheet({
   title,
   eyebrow,
   children,
+  toolbar,
   footer,
   size = 'normal',
   dismissible = true,
@@ -108,6 +110,7 @@ export function Sheet({
             </button>
           )}
         </header>
+        {toolbar}
         <div className="sheet-body">{children}</div>
         {footer && <footer className="sheet-footer">{footer}</footer>}
       </div>
