@@ -1,4 +1,5 @@
 import type { Area } from '../types';
+import essentials from '../data/essentialGuides.json';
 
 export interface ExerciseGuide {
   id: string;
@@ -217,6 +218,8 @@ function buildGuide(id: string, entry: CatalogEntry): ExerciseGuide {
   };
 }
 
+export const essentialGuides = Object.entries(essentials).map(([id, row]) => buildGuide(id, row as CatalogEntry));
+
 let catalogPromise: Promise<ExerciseGuide[]> | null = null;
 let catalogById: Map<string, ExerciseGuide> | null = null;
 let catalogByName: Map<string, string> | null = null;
@@ -256,9 +259,14 @@ export async function getExerciseGuide(
   nameOrId: string | null | undefined,
 ): Promise<ExerciseGuide | null> {
   if (!nameOrId) return null;
-  await loadExerciseCatalog();
   const value = nameOrId.trim();
   if (!value) return null;
+  try {
+    await loadExerciseCatalog();
+  } catch {
+    return essentialGuides.find(item => item.id === value || item.id === EXERCISE_GUIDE_ALIASES[value]
+      || item.name === value || item.englishName.toLowerCase() === value.toLowerCase()) ?? null;
+  }
   const id =
     (catalogById?.has(value) ? value : null) ??
     catalogByName?.get(value) ??

@@ -79,3 +79,8 @@ Version 0.2.0, commit 02e4fd1a676455a4a7624d8d2d96cb8e2fd59e70.
   scripts/sources/openMatches.json map the source slugs to stable exercise IDs.
   Existing exercises retain their previous instructions and source notices.
 - No endorsement by the original authors is implied.
+- The compatibility map in src/data/poseAliases.json reuses the matching
+  animations without replacing either exercise record. essentialGuides.json
+  and previewFallback.json contain a selection of the same guide text and
+  resized previews for use during network failures. The above credits for
+  each underlying source also apply to those copies.

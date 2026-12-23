@@ -1,10 +1,11 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ChevronRight, Plus, Search } from 'lucide-react';
-import { ExerciseThumbnail, hasIllustration, PoseCredit } from './ExerciseImages';
+import { ExerciseThumbnail, PoseCredit } from './ExerciseImages';
+import { hasIllustration } from '../lib/poseMedia';
 import { Sheet } from './Sheet';
 import { AREA_OPTIONS, areaStyle } from '../constants';
 import type { LibraryExercise } from '../data/library';
-import { loadExerciseCatalog, type ExerciseGuide } from '../lib/exerciseGuides';
+import { essentialGuides, loadExerciseCatalog, type ExerciseGuide } from '../lib/exerciseGuides';
 import { pickerEntries, type PickerEntry } from '../lib/pickerEntries';
 import type { Area, AreaOrMixed } from '../types';
 
@@ -73,9 +74,10 @@ export function ExercisePicker({
     return () => { alive = false; };
   }, [open, catalog.length]);
 
-  const matches = useMemo(() => pickerEntries(catalog, query), [catalog, query]);
-  const tools = useMemo(() => [...new Set(catalog.flatMap(guide => guide.equipment.split('、')))]
-    .sort((a,b) => a.localeCompare(b, 'zh-CN')), [catalog]);
+  const available = catalog.length ? catalog : essentialGuides;
+  const matches = useMemo(() => pickerEntries(available, query), [available, query]);
+  const tools = useMemo(() => [...new Set(available.flatMap(guide => guide.equipment.split('、')))]
+    .sort((a,b) => a.localeCompare(b, 'zh-CN')), [available]);
   const filtered = useMemo(() => matches.filter(item =>
     (!area || item.exercise.area === area) && (!equipment || item.equipment?.split('、').includes(equipment))
   ), [matches, area, equipment]);

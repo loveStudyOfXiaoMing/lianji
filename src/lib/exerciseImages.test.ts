@@ -5,8 +5,28 @@ import { describe, expect, it } from 'vitest';
 import illustrations from '../data/exerciseImages.json';
 import { getExerciseGuide } from './exerciseGuides';
 import sample from '../../scripts/sample-state.json';
+import { EXERCISE_LIBRARY } from '../data/library';
+import { essentialGuides } from './exerciseGuides';
+import { hasIllustration, localPreview, poses as resolved } from './poseMedia';
+import { pickerEntries } from './pickerEntries';
 
 describe('训练示范图', () => {
+  it('离线目录中的常用动作及旧版同名动作都保留正确的示范图', async () => {
+    const items = pickerEntries(essentialGuides, '');
+    expect(items.slice(0, 45).map(row => row.exercise)).toEqual(EXERCISE_LIBRARY);
+    expect(new Set([...Object.keys(resolved), ...Object.keys(illustrations)]).size).toBe(1163);
+    for (const {id, equipment, exercise} of items) {
+      expect(equipment).toBeTruthy();
+      expect(hasIllustration(id)).toBe(true);
+      expect((await getExerciseGuide(exercise.name))?.id).toBe(id);
+      const slug = resolved[id];
+      expect(await localPreview(slug)).toBe('data:image/webp;base64,' + readFileSync('public/poses/thumb/' + slug + '.webp').toString('base64'));
+    }
+    expect(resolved['0857']).toBe('ab-wheel-rollout');
+    expect(resolved['0194']).toBe('cable-overhead-triceps-extension');
+    expect(resolved['0857']).toBe(resolved['oe-ab-wheel-rollout']);
+    expect(resolved['0857']).not.toBe(resolved['oe-ab-wheel-standing-rollout']);
+  });
   it('动画与预览完整，旧目录中的编号和新动作都能打开说明', async () => {
     expect(new Set(Object.values(poses)).size).toBe(1157);
     expect(Object.keys(poses).filter(id => /^\d{4}$/.test(id))).toHaveLength(416);

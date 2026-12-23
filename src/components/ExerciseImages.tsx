@@ -1,14 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import poseIndex from '../data/poseIndex.json';
+import { poses, hasIllustration, localPreview } from '../lib/poseMedia';
 import illustrations from '../data/exerciseImages.json';
 import { getExerciseGuide, type ExerciseGuide } from '../lib/exerciseGuides';
-
-const poses: Record<string, string> = poseIndex;
-
-export function hasIllustration(id: string) {
-  return Object.hasOwn(illustrations, id) || Object.hasOwn(poses, id);
-}
 
 function isDiagram(id: string) {
   return illustrations[id as keyof typeof illustrations]?.startsWith('lianji-');
@@ -26,6 +20,7 @@ const variants: Record<string, string> = {
 export function ExerciseThumbnail({ id, name, fallback }: { id?: string; name?: string; fallback: string }) {
   const [resolved, setResolved] = useState<{name: string; id: string}>();
   const [failed, setFailed] = useState<string>();
+  const [backup, setBackup] = useState<{id: string; src: string}>();
   useEffect(() => {
     if (id || !name) return;
     let active = true;
@@ -37,7 +32,12 @@ export function ExerciseThumbnail({ id, name, fallback }: { id?: string; name?: 
   const key = id ?? (resolved?.name === name ? resolved?.id : undefined);
   if (!key || !hasIllustration(key) || failed === 'static-' + key) return <>{fallback}</>;
   if (poses[key] && failed !== key) return <img loading="lazy" decoding="async" width="48" height="48" alt=""
-    src={`./poses/thumb/${poses[key]}.webp`} onError={() => setFailed(key)} />;
+    src={backup?.id === key ? backup.src : `./poses/thumb/${poses[key]}.webp`}
+    onError={async () => {
+      const src = backup?.id === key ? undefined : await localPreview(poses[key]).catch(() => undefined);
+      if (src) setBackup({id:key, src});
+      else setFailed(key);
+    }} />;
   if (!Object.hasOwn(illustrations, key)) return <>{fallback}</>;
   return <img loading="lazy" width="48" height="48" alt=""
     src={`./exercises/${key}-1.${isDiagram(key) ? 'svg' : 'webp'}`} onError={() => setFailed('static-' + key)} />;
@@ -59,6 +59,10 @@ function AnimatedPose({ guide, detail, slug }: ImageProps & { slug: string }) {
   const [playing, setPlaying] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [preview, setPreview] = useState<string>();
+  useEffect(() => {
+    if (failed || !playing) localPreview(slug).then(setPreview).catch(() => {});
+  }, [failed, playing, slug]);
   useEffect(() => {
     if (!loading || failed) return;
     const timer = window.setTimeout(() => setFailed(true), 8000);
@@ -66,11 +70,16 @@ function AnimatedPose({ guide, detail, slug }: ImageProps & { slug: string }) {
   }, [loading, failed, playing]);
   if (failed) return <>
     <p className="pose-unavailable" role="status">动画未加载 · <button type="button" onClick={() => { setLoading(true); setFailed(false); }}>重试</button></p>
-    <StaticPose guide={guide} detail={detail} />
+    {preview && !Object.hasOwn(illustrations, guide.id)
+      ? <figure className={detail ? 'pose-detail animated-pose' : 'pose-viewer animated-pose'}>
+          <div className="pose-slider"><img src={preview} alt={guide.name + ' · 静态预览'} /></div>
+          <figcaption>静态预览 · <PoseCredit /></figcaption>
+        </figure>
+      : <StaticPose guide={guide} detail={detail} />}
   </>;
   return <figure className={detail ? 'pose-detail animated-pose' : 'pose-viewer animated-pose'}>
     <div className="pose-slider">
-      <img key={String(playing)} src={`./poses/${playing ? '' : 'thumb/'}${slug}.webp`}
+      <img key={String(playing)} src={!playing && preview ? preview : `./poses/${playing ? '' : 'thumb/'}${slug}.webp`}
         fetchPriority="high" alt={guide.name + (playing ? ' · 动作演示' : ' · 动作预览')}
         onLoad={() => setLoading(false)} onError={() => setFailed(true)} />
       {loading && <span role="status" className="pose-loading">正在加载图解…</span>}
