@@ -154,7 +154,7 @@ export function SettingsPage({ today, navigate }: SettingsPageProps) {
                 <div className="settings-row rest-sound">
                   <span className="settings-row-copy">
                     <strong>休息结束提示音</strong>
-                    <small>静音时也会在训练页弹窗</small>
+                    <small>弹窗期间循环响铃，关闭后停止</small>
                   </span>
                   <button type="button" className="text-btn" onClick={playRestChime}>试听</button>
                   <button type="button" className="sound-switch" role="switch" aria-label="休息结束提示音"

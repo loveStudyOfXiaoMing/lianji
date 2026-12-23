@@ -1,57 +1,120 @@
-let audioContext: AudioContext | null = null;
-let primed: AudioContext | null = null;
+import primeUrl from '../assets/prime.wav?no-inline';
+import restUrl from '../assets/rest.wav?no-inline';
 
-function getAudioContext(): AudioContext | null {
-  try {
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return null;
-    if (!audioContext || audioContext.state === 'closed') audioContext = new Ctor();
-    return audioContext;
-  } catch {
-    return null;
-  }
-}
+let player: HTMLAudioElement | undefined;
+let context: AudioContext | undefined;
+let ready = false;
+let stopCurrent: (()=>void) | undefined;
 
-/** 在用户点击“完成一组”的手势里调用，让稍后的计时结束提示音在 iOS 上更有机会播放。 */
+// Reuse the exact media element activated during a tap. The 50 ms silent
+// clip finishes by itself; no audio runs during the rest countdown.
 export function unlockAudio(): void {
-  const context = getAudioContext();
-  if (!context) return;
   try {
-    if (context.state !== 'running') void context.resume().catch(() => undefined);
-    // Start a silent sample during the gesture itself, including after a call or screen lock.
-    if (context !== primed || context.state !== 'running') {
-      const source = context.createBufferSource();
-      source.buffer = context.createBuffer(1, 1, context.sampleRate);
-      source.connect(context.destination);
-      source.start();
-      primed = context;
+    if (!ready && !stopCurrent) {
+      const audio = player ??= new Audio(primeUrl);
+      if (audio.paused) {
+        audio.src = primeUrl;
+        audio.loop = false;
+        void audio.play().then(()=>{ready=true;}).catch(()=>{});
+      }
     }
-  } catch {
-    // Audio is optional; the timer and the visual reminder must keep working.
-  }
+  } catch { /* Fall back to Web Audio. */ }
+  try {
+    if (!context || context.state === 'closed') context = new AudioContext();
+    if (context.state !== 'running') void context.resume().catch(()=>{});
+    const source = context.createBufferSource();
+    source.buffer = context.createBuffer(1,1,context.sampleRate);
+    source.connect(context.destination);
+    source.start();
+  } catch { /* The visual reminder remains available. */ }
 }
 
-export function playRestChime(): void {
-  const context = getAudioContext();
-  if (!context) return;
-  try {
-    unlockAudio();
-    const now = context.currentTime + 0.04;
-    [880, 1174.66].forEach((frequency, index) => {
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.0001, now + index * 0.18);
-      gain.gain.exponentialRampToValueAtTime(0.22, now + index * 0.18 + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.18 + 0.28);
-      oscillator.connect(gain).connect(context.destination);
-      oscillator.start(now + index * 0.18);
-      oscillator.stop(now + index * 0.18 + 0.32);
-    });
-  } catch {
-    // 静音模式或系统限制下静默失败，计时仍然结束。
+function ring(loop:boolean) {
+  stopCurrent?.();
+  let stopped = false;
+  let timer: number | undefined;
+  let output: GainNode | undefined;
+  let fallback = false;
+  try { player ??= new Audio(); } catch { /* Web Audio only. */ }
+  const audio = player;
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(timer);
+    output?.disconnect();
+    if (audio) {
+      audio.onended = audio.onerror = null;
+      audio.pause();
+      audio.loop = false;
+      audio.currentTime = 0;
+    }
+    if (stopCurrent === stop) stopCurrent = undefined;
   }
+  stopCurrent = stop;
+
+  // Never queue a tone on a suspended clock: it would play on the next tap.
+  function chime() {
+    if (stopped) return;
+    const ctx = context;
+    if (!ctx || ctx.state !== 'running') {
+      void ctx?.resume().catch(()=>{});
+      if (loop) timer = window.setTimeout(chime,500);
+      else stop();
+      return;
+    }
+    try {
+      output?.disconnect();
+      output = ctx.createGain();
+      output.connect(ctx.destination);
+      const start = ctx.currentTime + 0.02;
+      [880,1174.66].forEach((hz,i)=>{
+        const tone = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const time = start + i*0.21;
+        tone.frequency.value = hz;
+        gain.gain.setValueAtTime(0.0001,time);
+        gain.gain.exponentialRampToValueAtTime(0.3,time+0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001,time+0.55);
+        tone.connect(gain).connect(output!);
+        tone.start(time);
+        tone.stop(time+0.56);
+      });
+    } catch { /* No audio device available. */ }
+    timer = window.setTimeout(loop ? chime : stop,loop ? 2000 : 900);
+  }
+  function useFallback() {
+    if (stopped || fallback) return;
+    fallback = true;
+    clearTimeout(timer);
+    audio?.pause();
+    ready = false;
+    chime();
+  }
+  if (!audio) useFallback();
+  else {
+    try {
+      audio.src = restUrl;
+      audio.loop = loop;
+      audio.onended = stop;
+      audio.onerror = useFallback;
+      timer = window.setTimeout(useFallback,1200);
+      void audio.play().then(()=>{
+        if (stopped || fallback) return;
+        clearTimeout(timer);
+        ready = true;
+      }).catch(useFallback);
+    } catch { useFallback(); }
+  }
+  return stop;
+}
+
+export function startRestAlarm() {
+  return ring(true);
+}
+
+export function playRestChime() {
+  unlockAudio();
+  ring(false);
 }
 
 export function tapHaptic(duration = 8): void {

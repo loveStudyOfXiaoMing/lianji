@@ -20,27 +20,43 @@ async function verifyAlerts(p) {
   await p.goto((process.env.UI_URL || 'http://127.0.0.1:5187/') + '#/today');
   await p.waitForSelector('.home-page');
   await p.clock.install()
-  const monitor=()=>p.evaluate(()=>{
+  const monitor=()=>p.evaluate(forceFallback=>{
     window.tones=[]
+    window.rings=[]
+    const media=HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play=function(){
+      if(this.src.includes('/rest-') || this.src.includes('/rest.wav')){
+        if(forceFallback)return Promise.reject(new Error('simulated rejection'))
+        window.rings.push({player:this,loop:this.loop})
+      }
+      return media.call(this)
+    }
     if (!window.OscillatorNode) return
     const play=OscillatorNode.prototype.start
     OscillatorNode.prototype.start=function(t){window.tones.push([this.frequency.value,this.context.state]);return play.call(this,t)}
-  })
+  }, process.env.FALLBACK==='1')
+  const silent=async()=>{
+    assert.ok(await p.evaluate(()=>window.rings.every(r=>r.player.paused&&!r.player.loop)))
+    const before=await p.evaluate(()=>window.tones.length)
+    await p.clock.fastForward(2500)
+    assert.equal(await p.evaluate(()=>window.tones.length),before)
+  }
+  let repeats=0
   await monitor()
   const count=async n=>{
     await p.waitForTimeout(180)
-    const tones=await p.evaluate(()=>window.tones)
-    if (await p.evaluate(()=>!window.OscillatorNode)) {
-      assert.equal(tones.length,0)
-      console.log('Web Audio unavailable, checking visual reminders only')
-      return
-    }
-    assert.equal(tones.length,2*n)
+    const played=await p.evaluate(()=>window.rings.map(r=>r.loop))
+    const tones=await p.evaluate(()=>window.tones.length)
+    assert.equal(tones/2+played.length,n+(n?repeats:0))
+    if(played.length)assert.equal(played.at(-1),n!==7)
   }
   const alert=async()=>await p.getByRole("dialog",{name:"休息结束"}).waitFor()
   await btn("开始训练");await btn("开始本组");await btn("结束本组");await btn("确认记录")
   await p.waitForSelector(".is-rest")
   await p.waitForFunction(()=>window.locks===1)
+  if(process.env.FOREGROUND==='1'){
+    await p.clock.fastForward(151000)
+  } else {
   await p.evaluate(()=>{
     Object.defineProperty(document,'hidden',{configurable:true,value:true})
     document.dispatchEvent(new Event('visibilitychange'))
@@ -54,14 +70,28 @@ async function verifyAlerts(p) {
     delete document.hidden
     document.dispatchEvent(new Event('visibilitychange'))
   })
+  }
   await alert();await count(1);await snap("restDialog")
+  if(process.env.FALLBACK==='1'){
+    await p.clock.fastForward(2100);repeats++
+    await count(1)
+  }else{
+    let last=0,wrapped=false
+    for(let i=0;i<32;i++){
+      const pos=await p.evaluate(()=>window.rings[0].player.currentTime)
+      if(last>1 && pos<last){wrapped=true;break}
+      last=pos;await p.waitForTimeout(100)
+    }
+    assert.ok(wrapped,'Audio should loop past the first chime')
+  }
   assert.equal(await p.evaluate(()=>window.locks),0)
   await btn("再休息 30 秒");await p.waitForSelector(".is-rest")
+  await silent()
   await p.clock.fastForward(31000);await alert();await count(2)
-  await btn("开始下一组");await btn("结束本组")
+  await btn("开始下一组");await silent();await btn("结束本组")
   await p.fill("#workout-reps-input","5")
   await p.clock.fastForward(151000);await alert();await count(3)
-  await btn("继续填写");assert.equal(await p.inputValue("#workout-reps-input"),"5")
+  await btn("继续填写");await silent();assert.equal(await p.inputValue("#workout-reps-input"),"5")
   await btn("确认记录");await p.waitForSelector(".is-ready")
   await count(3);assert.equal(await p.locator(".sheet").count(),0)
   await btn("开始本组");await btn("结束本组");await btn("确认记录");await btn("跳过休息")
@@ -69,7 +99,11 @@ async function verifyAlerts(p) {
   await click(".workout-exit");await btn("今日记录");await click(".set-check:not(.is-done)")
   await p.waitForSelector(".rest-timer");await p.clock.fastForward(155000);await alert();await count(4)
   await btn("再休息 30 秒");await p.clock.fastForward(31000);await alert();await count(5);await btn("知道了")
-  await click(".bottom-nav-item:last-child");await btn("试听");await count(6)
+  await silent()
+  await click(".set-check:not(.is-done)");await p.waitForSelector(".rest-timer")
+  await p.clock.fastForward(155000);await alert();await count(6)
+  await p.locator('.rest-popup-close').click();await silent()
+  await click(".bottom-nav-item:last-child");await btn("试听");await count(7)
   await click(".sound-switch");await snap("restSettings")
   await p.reload();await monitor();await p.waitForSelector(".sound-switch[aria-checked=false]")
   await click(".bottom-nav-item:first-child");await btn("继续训练")

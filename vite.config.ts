@@ -73,7 +73,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,webp,svg,ico,webmanifest,woff2}'],
+        globPatterns: ['**/*.{js,css,html,png,webp,svg,ico,webmanifest,woff2,wav}'],
         globIgnores: ['**/poses/**'],
         runtimeCaching: [{
           urlPattern: /\/poses\/[a-z0-9-]+\.webp$/,
